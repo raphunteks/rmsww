@@ -37,6 +37,8 @@ Cukup set variabel berikut di Vercel Project Settings → Environment Variables:
 - `NEXT_PUBLIC_APP_URL` (mis. `https://rmsmember.vercel.app`)
 - `SESSION_SECRET` (opsional, disarankan: string acak ≥ 32 karakter)
 
+Backup otomatis ke email (Sistem > Backup) memakai `BACKUP_EMAIL_TO`, `SMTP_*`, `MAIL_FROM`, `UPSTASH_MGMT_*`, `UPSTASH_DATABASE_ID`, `BACKUP_ENCRYPTION_KEY`, dan `CRON_SECRET`; contoh di `.env.example`.
+
 Langkah lengkap ada di `DEPLOYMENT.md`.
 
 ## Tes
@@ -47,5 +49,5 @@ Langkah lengkap ada di `DEPLOYMENT.md`.
 | `npm run typecheck` | TypeScript strict |
 | `npm test` | Unit: validasi, parser massal, keamanan CSV, zona waktu perangkat & batas hari, token recovery |
 | `npm run test:redis` | Integrasi Redis (terisolasi via prefix tes): keunikan atomik, konkurensi, isolasi staff, idempotensi, soft-delete, transfer, audit, statistik per zona waktu. Tanpa Upstash: jalankan `redis-server` + `scripts/upstash-local.mjs` (lihat komentar di file itu) |
-| `npm run test:e2e` | Playwright (butuh server berjalan di `E2E_BASE_URL`, default `http://localhost:3100`) |
+| `npm run test:e2e` | Playwright. Untuk tes backup jalankan juga `scripts/mock-backup-services.mjs` (SMTP penangkap + tiruan Upstash API) lalu set `E2E_MAIL_DIR` dan `E2E_CRON_SECRET`; (butuh server berjalan di `E2E_BASE_URL`, default `http://localhost:3100`) |
 | `npm run build` | Build production |

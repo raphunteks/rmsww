@@ -77,6 +77,21 @@ export const FIELD_MESSAGES: Record<string, string> = {
   MEMBER_IDS_INVALID: "Pilih 1–200 data member yang valid.",
   STAFF_CHANGED: "Data akun berubah di tempat lain. Muat ulang halaman lalu coba lagi.",
   PASSWORD_WEAK: "Kata sandi minimal 10 karakter, berisi huruf dan angka.",
+  MAIL_NOT_CONFIGURED: "Email backup belum diatur. Isi SMTP_HOST, SMTP_USER, SMTP_PASS, MAIL_FROM, dan BACKUP_EMAIL_TO di environment.",
+  MAIL_SEND_FAILED: "Email backup gagal dikirim. Periksa pengaturan SMTP lalu coba lagi.",
+  RESTORE_IN_PROGRESS: "Pemulihan lain sedang berjalan. Tunggu sampai selesai.",
+  RESTORE_ACTOR_MISSING: "Mode ganti semua ditolak: akun Anda tidak ada di backup sebagai Superadmin aktif, jadi Anda akan terkunci.",
+  RESTORE_CONFIRM: "Ketik GANTI SEMUA untuk memastikan Anda ingin mengganti seluruh data.",
+  RESTORE_SAFETY_FAILED: "Backup pengaman sebelum ganti semua gagal dikirim, jadi pemulihan dibatalkan.",
+  BACKUP_FILE_MISSING: "Pilih file backup .rmsdb terlebih dahulu.",
+  BACKUP_FILE_TOO_BIG: "Ukuran file backup maksimal 4 MB.",
+  BACKUP_NOT_RMSDB: "File ini bukan backup RMS (.rmsdb).",
+  BACKUP_VERSION: "Versi file backup tidak dikenali.",
+  BACKUP_KEY_REQUIRED: "File backup ini terenkripsi, tetapi BACKUP_ENCRYPTION_KEY belum diisi di server.",
+  BACKUP_KEY_WRONG: "File backup tidak bisa dibuka: kunci enkripsi berbeda atau file rusak.",
+  BACKUP_CORRUPT: "File backup rusak atau tidak lengkap.",
+  BACKUP_TOO_LARGE: "Isi file backup terlalu besar.",
+  BACKUP_SCHEMA: "Isi file backup tidak sesuai format RMS.",
 };
 
 export class AppError extends Error {

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Dialog as D } from "radix-ui";
 import {
   BarChart3, ClipboardList, FileText, Gauge, LogOut, Menu, PanelLeftClose, PanelLeftOpen,
-  Layers, PenLine, ScrollText, Settings, User, Users, X,
+  DatabaseBackup, Layers, PenLine, ScrollText, Settings, User, Users, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -25,6 +25,7 @@ const ICONS: Record<IconName, React.ComponentType<{ className?: string }>> = {
   audit: ScrollText,
   settings: Settings,
   techstack: Layers,
+  backup: DatabaseBackup,
   profile: User,
 };
 

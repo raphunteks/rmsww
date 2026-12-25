@@ -3,8 +3,27 @@
   "framework": "nextjs",
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
-  "regions": ["sin1"],
+  "regions": [
+    "sin1"
+  ],
   "functions": {
-    "src/app/api/admin/reports/export/route.ts": { "maxDuration": 60 }
-  }
+    "src/app/api/admin/reports/export/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/cron/usage-check/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/admin/backup/restore/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/admin/backup/download/route.ts": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/usage-check",
+      "schedule": "15 0 * * *"
+    }
+  ]
 }

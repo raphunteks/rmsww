@@ -20,6 +20,27 @@ Production dan Preview diisi terpisah, masing-masing ke database Upstash-nya. In
 
 Tidak ada variabel zona waktu: waktu disimpan UTC dan ditampilkan sesuai perangkat pengguna.
 
+### Backup otomatis ke email (Sistem > Backup)
+Semua nilai berikut hanya di environment, tidak pernah di kode. Tandai `SMTP_PASS`, `UPSTASH_MGMT_API_KEY`, `BACKUP_ENCRYPTION_KEY`, dan `CRON_SECRET` sebagai **Sensitive**.
+
+| Variabel | Wajib | Keterangan |
+|---|---|---|
+| `BACKUP_EMAIL_TO` | Ya | Penerima backup, pisahkan dengan koma |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | Ya | Gmail: `smtp.gmail.com`, `465`, `true` |
+| `SMTP_USER`, `SMTP_PASS` | Ya | Untuk Gmail pakai App Password (spasi boleh ikut, otomatis dibuang) |
+| `MAIL_FROM` | Ya | Mis. `"Dentsweb System" <alamat@gmail.com>` |
+| `UPSTASH_MGMT_EMAIL`, `UPSTASH_MGMT_API_KEY` | Untuk pemantauan | Upstash Console > Account > Management API. Tanpa ini meteran pemakaian kosong, tetapi backup berkala tetap jalan |
+| `UPSTASH_DATABASE_ID` | Untuk pemantauan | ID di URL console, mis. `console.upstash.com/vercel/kv/<ID>` |
+| `USAGE_LIMIT_COMMANDS`, `USAGE_LIMIT_BANDWIDTH_BYTES`, `USAGE_LIMIT_STORAGE_BYTES` | Tidak | Bawaan Free Tier: 500000, 10000000000, 250000000. Ubah bila naik paket |
+| `BACKUP_THRESHOLD_PERCENT` | Tidak | Bawaan 80. Email dikirim sekali per level (80/90/95%) per metrik per bulan |
+| `BACKUP_INTERVAL_DAYS` | Tidak | Bawaan 7. Backup berkala bila backup terakhir lebih lama dari N hari; 0 mematikan |
+| `BACKUP_ENCRYPTION_KEY` | Disarankan | `openssl rand -hex 32`. Mengenkripsi file `.rmsdb` (berisi hash kata sandi). Simpan baik-baik: file hanya bisa dipulihkan dengan kunci yang sama |
+| `CRON_SECRET` | Disarankan | `openssl rand -hex 32`. Vercel Cron memanggil `/api/cron/usage-check` tiap hari 00.15 UTC (08.15 WITA) |
+
+Pemeriksaan pemakaian berjalan (1) tiap hari lewat Vercel Cron, (2) otomatis paling sering tiap 10 menit saat panel dipakai, dan (3) dari tombol "Periksa sekarang". Untuk pemeriksaan lebih sering, penjadwal luar (mis. cron-job.org) boleh memanggil `GET /api/cron/usage-check` dengan header `Authorization: Bearer <CRON_SECRET>`.
+
+Pemulihan: unggah `.rmsdb` di Sistem > Backup. Mode bawaan **Gabungkan** hanya menambah data yang belum ada (tidak menimpa, tidak menghapus). Mode **Ganti semua** harus dipilih dan dikonfirmasi dengan mengetik `GANTI SEMUA`, mengirim backup pengaman lebih dulu, dan menolak bila akun Superadmin yang menjalankan tidak ada di backup. Log audit tidak pernah dihapus.
+
 ## 2. Gate sebelum rilis (di commit yang akan dirilis)
 ```bash
 npm ci
