@@ -74,6 +74,7 @@ export const FIELD_MESSAGES: Record<string, string> = {
   SELF_DELETE: "Anda tidak dapat menghapus akun Anda sendiri.",
   TRANSFER_TARGET_INVALID: "Akun tujuan pemindahan data harus akun aktif yang tidak ikut dihapus.",
   IDS_INVALID: "Pilih 1–100 akun yang valid untuk dihapus.",
+  MEMBER_IDS_INVALID: "Pilih 1–200 data member yang valid.",
   STAFF_CHANGED: "Data akun berubah di tempat lain. Muat ulang halaman lalu coba lagi.",
   PASSWORD_WEAK: "Kata sandi minimal 10 karakter, berisi huruf dan angka.",
 };

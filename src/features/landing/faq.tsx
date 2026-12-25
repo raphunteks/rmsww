@@ -20,7 +20,7 @@ export function Faq({ items }: { items: FaqItem[] }) {
         const isOpen = open === i;
         const id = `${base}-${i}`;
         return (
-          <li key={it.q}>
+          <li key={it.q} data-rise>
             <h3>
               <button
                 type="button"
