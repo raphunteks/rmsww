@@ -12,7 +12,7 @@ export const PERIOD_LABELS: Record<PeriodKey, string> = {
 
 const isDay = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
 
-/** Resolves a reporting period to inclusive WITA calendar days. */
+/** Resolves a reporting period to inclusive calendar days in the viewer's time zone. */
 export function resolvePeriod(sp: { period?: string; from?: string; to?: string }, tz: string) {
   const today = todayIn(tz);
   const key = (Object.keys(PERIOD_LABELS) as PeriodKey[]).includes(sp.period as PeriodKey) ? (sp.period as PeriodKey) : "30d";

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/field";
 import { AuditList } from "@/features/audit/audit-list";
+import { getViewerTimeZone } from "@/lib/server/viewer-tz";
 
 export const metadata: Metadata = { title: "Log Audit" };
 
@@ -24,7 +25,7 @@ const GROUPS = [
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ action?: string; before?: string }> }) {
   const { access } = await requirePage("superadmin");
-  const [settings, sp] = await Promise.all([getSettings(), searchParams]);
+  const [settings, sp, tz] = await Promise.all([getSettings(), searchParams, getViewerTimeZone()]);
   const action = GROUPS.some(([v]) => v === sp.action) ? sp.action : undefined;
   const before = sp.before && /^\d+$/.test(sp.before) ? Number(sp.before) : undefined;
   const { rows, nextBefore } = await listAudit(access, { action, before, pageSize: settings.pageSize });
@@ -43,7 +44,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           </div>
           <Button type="submit" variant="secondary">Terapkan</Button>
         </form>
-        <AuditList rows={rows} tz={settings.timezone} />
+        <AuditList rows={rows} tz={tz} />
         {nextBefore && (
           <div className="flex justify-end border-t border-border px-5 py-3">
             <Button asChild variant="secondary" size="sm">

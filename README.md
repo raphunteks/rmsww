@@ -1,6 +1,6 @@
 # RMS — Referral Management System v1.3 (Upstash Redis Edition)
 
-Panel Staff/Superadmin untuk mencatat data member referral. Next.js 16 (App Router, RSC) + **Upstash Redis** (auth, sesi, penyimpanan data atomik Lua, audit log, & rate limit) + Vercel. UI berbahasa Indonesia, waktu ditampilkan dalam WITA.
+Panel Staff/Superadmin untuk mencatat data member referral. Next.js 16 (App Router, RSC) + **Upstash Redis** (auth, sesi, penyimpanan data atomik Lua, audit log, & rate limit) + Vercel. UI berbahasa Indonesia. Timestamp disimpan dalam UTC (ISO-8601) dan ditampilkan otomatis sesuai zona waktu perangkat masing-masing pengguna.
 
 ## Aturan inti (dijaga atomik di Upstash Redis)
 
@@ -9,6 +9,14 @@ Panel Staff/Superadmin untuk mencatat data member referral. Next.js 16 (App Rout
 - **Nomor HP** disimpan sebagai string (`^\+?[0-9]{6,15}$`), angka 0 di depan tetap utuh, boleh berulang, tidak ikut keunikan.
 - `created_by` ("Diinput oleh") tidak bisa diubah; `owner_id` menentukan akses dan bisa dipindahkan Superadmin.
 - Akun nonaktif langsung dicabut seluruh sesinya dan kehilangan akses di setiap request.
+
+## Zona waktu
+
+- Penyimpanan: selalu UTC (ISO-8601) di Redis. Tidak ada pengaturan zona waktu global.
+- Tampilan: browser membaca `Intl.DateTimeFormat().resolvedOptions().timeZone` dan mengirimnya sebagai cookie `rms_tz` (`src/components/timezone-sync.tsx`). Server merender dengan zona yang sama, jadi tidak ada hydration mismatch.
+- Batas "hari ini", "minggu ini", tren harian, laporan, dan filter tanggal mengikuti zona perangkat yang membuka halaman.
+- Sebelum zona terdeteksi (kunjungan pertama, sebelum JavaScript jalan), dipakai `Asia/Makassar`.
+- Label zona: WIB/WITA/WIT untuk zona Indonesia, selain itu offset UTC (mis. `UTC+9`).
 
 ## Menjalankan secara lokal
 
@@ -25,6 +33,9 @@ Cukup set variabel berikut di Vercel Project Settings → Environment Variables:
 - `KV_REST_API_URL` (atau `UPSTASH_REDIS_REST_URL`)
 - `KV_REST_API_TOKEN` (atau `UPSTASH_REDIS_REST_TOKEN`)
 - `NEXT_PUBLIC_APP_URL` (mis. `https://rmsmember.vercel.app`)
+- `SESSION_SECRET` (opsional, disarankan: string acak ≥ 32 karakter)
+
+Langkah lengkap ada di `DEPLOYMENT.md`.
 
 ## Tes
 
@@ -32,7 +43,7 @@ Cukup set variabel berikut di Vercel Project Settings → Environment Variables:
 |---|---|
 | `npm run lint` | ESLint 10 + config Next |
 | `npm run typecheck` | TypeScript strict |
-| `npm test` | Unit: validasi, parser massal, keamanan CSV, batas hari WITA, token recovery |
-| `npm run test:redis` | Integrasi Upstash Redis sungguhan (terisolasi via prefix tes): keunikan atomik, konkurensi, isolasi staff, idempotensi, soft-delete, transfer, audit |
+| `npm test` | Unit: validasi, parser massal, keamanan CSV, zona waktu perangkat & batas hari, token recovery |
+| `npm run test:redis` | Integrasi Redis (terisolasi via prefix tes): keunikan atomik, konkurensi, isolasi staff, idempotensi, soft-delete, transfer, audit, statistik per zona waktu. Tanpa Upstash: jalankan `redis-server` + `scripts/upstash-local.mjs` (lihat komentar di file itu) |
 | `npm run test:e2e` | Playwright (butuh server berjalan di `E2E_BASE_URL`, default `http://localhost:3100`) |
 | `npm run build` | Build production |

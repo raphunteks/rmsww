@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PenLine } from "lucide-react";
 import { requirePage } from "@/lib/auth/session";
-import { getSettings } from "@/lib/server/stats";
+import { getViewerTimeZone } from "@/lib/server/viewer-tz";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Dashboard } from "@/features/dashboard/sections";
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function StaffDashboard() {
   const { access } = await requirePage("staff");
-  const settings = await getSettings();
+  const tz = await getViewerTimeZone();
   return (
     <>
       <PageHeader
@@ -25,7 +25,7 @@ export default async function StaffDashboard() {
           </Button>
         }
       />
-      <Dashboard access={access} tz={settings.timezone} staffId={access.userId} admin={false} />
+      <Dashboard access={access} tz={tz} staffId={access.userId} admin={false} />
     </>
   );
 }

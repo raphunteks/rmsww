@@ -48,7 +48,6 @@ export interface StaffPerformance {
 }
 
 export interface AppSettings {
-  timezone: string;
   pageSize: number;
   bulkLimit: number;
   submitRatePerMinute: number;
@@ -56,23 +55,12 @@ export interface AppSettings {
 
 const VALID_PAGE_SIZES = new Set([10, 25, 50, 100]);
 
-function isValidTimeZone(tz: string): boolean {
-  try {
-    Intl.DateTimeFormat(undefined, { timeZone: tz });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export async function getSettings(): Promise<AppSettings> {
   const raw = (await getRedis().hgetall<Record<string, unknown>>(rk("settings"))) ?? {};
-  const tz = typeof raw.timezone === "string" && isValidTimeZone(raw.timezone) ? raw.timezone : DEFAULT_TZ;
   const pageSize = Number(raw.page_size ?? 25);
   const bulkLimit = Math.min(Math.max(Number(raw.bulk_limit ?? 500), 1), 500);
   const submitRatePerMinute = Math.min(Math.max(Number(raw.submit_rate_per_minute ?? 30), 1), 600);
   return {
-    timezone: tz,
     pageSize: VALID_PAGE_SIZES.has(pageSize) ? pageSize : 25,
     bulkLimit: Number.isFinite(bulkLimit) ? bulkLimit : 500,
     submitRatePerMinute: Number.isFinite(submitRatePerMinute) ? submitRatePerMinute : 30,
@@ -87,12 +75,7 @@ export async function updateSetting(access: Access, key: string, value: unknown)
   const redis = getRedis();
   const prev = await redis.hget(rk("settings"), key);
 
-  if (key === "timezone") {
-    if (typeof value !== "string" || !isValidTimeZone(value)) {
-      throw new AppError("INVALID_INPUT", "TIMEZONE_INVALID");
-    }
-    await redis.hset(rk("settings"), { timezone: value });
-  } else if (key === "page_size" || key === "bulk_limit" || key === "submit_rate_per_minute") {
+  if (key === "page_size" || key === "bulk_limit" || key === "submit_rate_per_minute") {
     const n = typeof value === "number" ? value : Number(value);
     if (!Number.isInteger(n)) throw new AppError("INVALID_INPUT", "NUMBER_INVALID");
     if (
@@ -125,13 +108,15 @@ function startOfWeekDay(today: string): string {
   return addDays(today, offset);
 }
 
-export async function getDashboardStats(access: Access, requestedStaffId?: string): Promise<DashboardStats> {
+/**
+ * `tz` = zona waktu tampilan perangkat (cookie rms_tz). Batas "hari ini",
+ * "minggu ini", dan "bulan ini" dihitung di zona tersebut; data tetap UTC.
+ */
+export async function getDashboardStats(access: Access, requestedStaffId?: string, tz: string = DEFAULT_TZ): Promise<DashboardStats> {
   const caller = await getUserById(access.userId);
   if (!caller || !caller.isActive) throw new AppError("ACCOUNT_INACTIVE");
   const isAdmin = caller.role === "superadmin";
   const scopeStaffId = isAdmin ? requestedStaffId : caller.id;
-  const settings = await getSettings();
-  const tz = settings.timezone;
   const today = todayIn(tz);
   const weekDay = startOfWeekDay(today);
   const monthDay = `${today.slice(0, 8)}01`;
@@ -208,12 +193,16 @@ export async function getDashboardStats(access: Access, requestedStaffId?: strin
   };
 }
 
-export async function getTrend(access: Access, from: string, to: string, requestedStaffId?: string): Promise<TrendPoint[]> {
+export async function getTrend(
+  access: Access,
+  from: string,
+  to: string,
+  requestedStaffId?: string,
+  tz: string = DEFAULT_TZ,
+): Promise<TrendPoint[]> {
   const caller = await getUserById(access.userId);
   if (!caller || !caller.isActive) throw new AppError("ACCOUNT_INACTIVE");
   const scopeStaffId = caller.role === "superadmin" ? requestedStaffId : caller.id;
-  const settings = await getSettings();
-  const tz = settings.timezone;
 
   const d0 = from <= to ? from : to;
   const maxD1 = addDays(d0, 366);
@@ -244,13 +233,16 @@ export async function getTrend(access: Access, from: string, to: string, request
   return [...buckets.entries()].map(([day, counts]) => ({ day, ...counts }));
 }
 
-export async function getStaffPerformance(access: Access, from: string, to: string): Promise<StaffPerformance[]> {
+export async function getStaffPerformance(
+  access: Access,
+  from: string,
+  to: string,
+  tz: string = DEFAULT_TZ,
+): Promise<StaffPerformance[]> {
   const caller = await getUserById(access.userId);
   if (!caller || !caller.isActive) throw new AppError("ACCOUNT_INACTIVE");
   const isAdmin = caller.role === "superadmin";
 
-  const settings = await getSettings();
-  const tz = settings.timezone;
   const d0 = from <= to ? from : to;
   const d1 = from <= to ? to : from;
 

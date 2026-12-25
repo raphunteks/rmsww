@@ -6,7 +6,6 @@ import { run } from "@/lib/server/action-result";
 import { updateSetting } from "@/lib/server/stats";
 
 const schema = z.object({
-  timezone: z.string().min(1).max(64),
   page_size: z.coerce.number().int(),
   bulk_limit: z.coerce.number().int(),
   submit_rate_per_minute: z.coerce.number().int(),

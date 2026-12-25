@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Access } from "@/lib/auth/session";
 import { getDashboardStats, getStaffPerformance, getTrend } from "@/lib/server/stats";
 import { listMembers } from "@/lib/server/referrals";
-import { addDays, todayIn } from "@/lib/format";
+import { addDays, todayIn, tzLabel } from "@/lib/format";
 import { Panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RevealGroup } from "@/components/motion/reveal-group";
@@ -13,8 +13,8 @@ import { StaffBars } from "./staff-bars";
 
 type Ctx = { access: Access; tz: string; staffId?: string };
 
-async function Band({ access, staffId, admin }: Ctx & { admin: boolean }) {
-  const s = await getDashboardStats(access, staffId);
+async function Band({ access, tz, staffId, admin }: Ctx & { admin: boolean }) {
+  const s = await getDashboardStats(access, staffId, tz);
   const items: LedgerItem[] = admin
     ? [
         { label: "Data aktif", value: s.activeRecords, note: `${s.deletedRecords} dihapus (tetap tercadang)` },
@@ -36,7 +36,7 @@ async function Band({ access, staffId, admin }: Ctx & { admin: boolean }) {
 
 async function Trend({ access, tz, staffId, days }: Ctx & { days: number }) {
   const to = todayIn(tz);
-  const data = await getTrend(access, addDays(to, -(days - 1)), to, staffId);
+  const data = await getTrend(access, addDays(to, -(days - 1)), to, staffId, tz);
   return <LazyTrendChart data={data} />;
 }
 
@@ -47,7 +47,7 @@ async function Recent({ access, tz, inputHref }: Ctx & { inputHref: string }) {
 
 async function Comparison({ access, tz }: Ctx) {
   const to = todayIn(tz);
-  const rows = await getStaffPerformance(access, `${to.slice(0, 8)}01`, to);
+  const rows = await getStaffPerformance(access, `${to.slice(0, 8)}01`, to, tz);
   return <StaffBars rows={rows} />;
 }
 
@@ -64,7 +64,7 @@ export function Dashboard({ access, tz, staffId, admin }: Ctx & { admin: boolean
       </Suspense>
       <RevealGroup className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div data-reveal>
-          <Panel title="Tren pengiriman" description={`${admin ? 30 : 14} hari terakhir, per hari (WITA)`}>
+          <Panel title="Tren pengiriman" description={`${admin ? 30 : 14} hari terakhir, per hari (${tzLabel(tz)})`}>
             <Suspense fallback={blockFallback}>
               <Trend access={access} tz={tz} staffId={staffId} days={admin ? 30 : 14} />
             </Suspense>

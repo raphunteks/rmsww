@@ -5,6 +5,7 @@ import { singleSubmitSchema } from "@/lib/validation/referral";
 import { listMembers, submitSingle } from "@/lib/server/referrals";
 import { getSettings } from "@/lib/server/stats";
 import { parseMemberFilters } from "@/features/members/filters";
+import { getViewerTimeZone } from "@/lib/server/viewer-tz";
 
 /** POST: 201 accepted, 409 duplicate, 422 invalid. Actor/owner come from the session only. */
 export async function POST(req: NextRequest) {
@@ -27,9 +28,9 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   try {
     const { access } = await authorize();
-    const settings = await getSettings();
+    const [settings, tz] = await Promise.all([getSettings(), getViewerTimeZone()]);
     const sp = Object.fromEntries(req.nextUrl.searchParams);
-    const f = parseMemberFilters(sp, settings.timezone);
+    const f = parseMemberFilters(sp, tz);
     const size = Math.min(Math.max(Number(sp.pageSize) || settings.pageSize, 1), 100);
     const page = await listMembers(access, {
       ...f,

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Download } from "lucide-react";
 import { requirePage } from "@/lib/auth/session";
-import { getSettings, getStaffPerformance, getTrend } from "@/lib/server/stats";
+import { getStaffPerformance, getTrend } from "@/lib/server/stats";
 import { listStaff } from "@/lib/server/staff";
 import { PageHeader } from "@/components/layout/page-header";
 import { Panel } from "@/components/ui/panel";
@@ -10,19 +10,20 @@ import { LedgerBand } from "@/features/dashboard/ledger-band";
 import { LazyTrendChart } from "@/features/dashboard/trend-chart-lazy";
 import { PeriodPicker } from "@/features/reports/period-picker";
 import { resolvePeriod } from "@/features/reports/period";
-import { formatDay } from "@/lib/format";
+import { formatDay, tzLabel } from "@/lib/format";
 import { uuidRe } from "@/lib/server/http";
+import { getViewerTimeZone } from "@/lib/server/viewer-tz";
 
 export const metadata: Metadata = { title: "Laporan" };
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ period?: string; from?: string; to?: string; staff?: string }> }) {
   const { access } = await requirePage("superadmin");
-  const [settings, sp] = await Promise.all([getSettings(), searchParams]);
-  const p = resolvePeriod(sp, settings.timezone);
+  const [tz, sp] = await Promise.all([getViewerTimeZone(), searchParams]);
+  const p = resolvePeriod(sp, tz);
   const staffId = sp.staff && uuidRe.test(sp.staff) ? sp.staff : undefined;
   const [trend, perf, staff] = await Promise.all([
-    getTrend(access, p.from, p.to, staffId),
-    getStaffPerformance(access, p.from, p.to),
+    getTrend(access, p.from, p.to, staffId, tz),
+    getStaffPerformance(access, p.from, p.to, tz),
     listStaff(access),
   ]);
   const totals = trend.reduce((a, t) => ({ accepted: a.accepted + t.accepted, duplicate: a.duplicate + t.duplicate, invalid: a.invalid + t.invalid }), { accepted: 0, duplicate: 0, invalid: 0 });
@@ -31,7 +32,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const activeOwned = staffId ? (perf.find((x) => x.staffId === staffId)?.activeOwned ?? 0) : perf.reduce((a, x) => a + x.activeOwned, 0);
   return (
     <>
-      <PageHeader title="Laporan" description={`${p.label}: ${formatDay(p.from)} – ${formatDay(p.to)} (WITA).`} />
+      <PageHeader title="Laporan" description={`${p.label}: ${formatDay(p.from)} – ${formatDay(p.to)} (${tzLabel(tz)}).`} />
       <div className="grid gap-6">
         <Panel bodyClassName="p-4 sm:p-5">
           <PeriodPicker period={p.key} from={p.from} to={p.to} staff={staffId} staffOptions={staff.map((s) => ({ id: s.id, name: s.fullName || s.email }))} />

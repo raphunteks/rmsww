@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
 import { MotionProvider } from "@/components/motion/motion-provider";
+import { TimezoneSync } from "@/components/timezone-sync";
+import { TZ_COOKIE } from "@/lib/timezone";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,11 +21,14 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const [headerStore, cookieStore] = await Promise.all([headers(), cookies()]);
+  const nonce = headerStore.get("x-nonce") ?? undefined;
+  const tzCookie = cookieStore.get(TZ_COOKIE)?.value ?? null;
   return (
     <html lang="id" suppressHydrationWarning>
       <body>
         <ThemeProvider nonce={nonce} attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <TimezoneSync cookieValue={tzCookie} />
           <MotionProvider>{children}</MotionProvider>
           <Toaster position="top-right" richColors closeButton />
         </ThemeProvider>

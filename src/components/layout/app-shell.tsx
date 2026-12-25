@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Dropdown, DropdownContent, DropdownItem, DropdownLabel, DropdownSeparator, DropdownTrigger } from "@/components/ui/dropdown";
 import { NAV, activeHref, type IconName } from "./nav";
 import type { Role } from "@/lib/auth/session";
+import { tzLabel } from "@/lib/format";
 
 const ICONS: Record<IconName, React.ComponentType<{ className?: string }>> = {
   dashboard: Gauge,
@@ -79,7 +80,7 @@ function NavList({ role, compact, onNavigate }: { role: Role; compact?: boolean;
   );
 }
 
-function WitaClock({ tz }: { tz: string }) {
+function DeviceClock({ tz }: { tz: string }) {
   const [now, setNow] = React.useState<string | null>(null);
   React.useEffect(() => {
     const fmt = new Intl.DateTimeFormat("id-ID", { timeZone: tz, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
@@ -88,7 +89,7 @@ function WitaClock({ tz }: { tz: string }) {
     const t = setInterval(tick, 30_000);
     return () => clearInterval(t);
   }, [tz]);
-  const label = tz === "Asia/Makassar" ? "WITA" : tz;
+  const label = tzLabel(tz);
   return (
     <p className="hidden text-sm text-muted tnum md:block" aria-live="off">
       {now ?? "\u00a0"} <span className="font-semibold text-foreground">{label}</span>
@@ -187,7 +188,7 @@ export function AppShell({
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Buka menu" onClick={() => setMobileOpen(true)}>
             <Menu />
           </Button>
-          <WitaClock tz={timezone} />
+          <DeviceClock tz={timezone} />
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle />
             <Dropdown>

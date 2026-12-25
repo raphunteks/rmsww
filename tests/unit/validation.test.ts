@@ -57,8 +57,8 @@ describe("export safety", () => {
   });
 });
 
-describe("WITA day boundaries", () => {
-  it("start of a WITA day is 16:00 UTC the previous day", () => {
+describe("fallback (Asia/Makassar) day boundaries", () => {
+  it("without a device zone, a day starts at 16:00 UTC the previous day", () => {
     expect(dayStartUtc("2026-03-10")).toBe("2026-03-09T16:00:00.000Z");
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
   });

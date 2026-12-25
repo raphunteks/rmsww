@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import type { Access } from "@/lib/auth/session";
 import { writeAudit } from "@/lib/redis/store";
 import { toCsv } from "@/lib/csv";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, tzLabel } from "@/lib/format";
 import type { Json } from "@/types/json";
 import { listMembers, type ListFilters, type MemberRow } from "./referrals";
 import { getStaffPerformance, getTrend } from "./stats";
@@ -68,13 +68,14 @@ export async function exportSummary(
   access: Access,
   range: { from: string; to: string; staffId?: string },
   format: "csv" | "xlsx",
+  tz: string,
 ) {
   const [trend, perf] = await Promise.all([
-    getTrend(access, range.from, range.to, range.staffId),
-    getStaffPerformance(access, range.from, range.to),
+    getTrend(access, range.from, range.to, range.staffId, tz),
+    getStaffPerformance(access, range.from, range.to, tz),
   ]);
   const staff = range.staffId ? perf.filter((p) => p.staffId === range.staffId) : perf;
-  const trendHeader = ["Tanggal (WITA)", "Diterima", "Duplikat", "Tidak valid"];
+  const trendHeader = [`Tanggal (${tzLabel(tz)})`, "Diterima", "Duplikat", "Tidak valid"];
   const trendRows = trend.map((t) => [t.day, t.accepted, t.duplicate, t.invalid]);
   const staffHeader = ["Nama", "Email", "Role", "Status", "Diterima", "Duplikat", "Tidak valid", "Data aktif dimiliki"];
   const staffRows = staff.map((p) => [

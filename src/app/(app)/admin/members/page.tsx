@@ -6,12 +6,13 @@ import { getSettings } from "@/lib/server/stats";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { MembersView, type MembersSearchParams } from "@/features/members/members-view";
+import { getViewerTimeZone } from "@/lib/server/viewer-tz";
 
 export const metadata: Metadata = { title: "Semua Data Member" };
 
 export default async function AdminMembersPage({ searchParams }: { searchParams: Promise<MembersSearchParams> }) {
   const { access } = await requirePage("superadmin");
-  const [settings, sp] = await Promise.all([getSettings(), searchParams]);
+  const [settings, sp, tz] = await Promise.all([getSettings(), searchParams, getViewerTimeZone()]);
   return (
     <>
       <PageHeader
@@ -25,7 +26,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
           </Button>
         }
       />
-      <MembersView access={access} searchParams={sp} admin pageSize={settings.pageSize} timezone={settings.timezone} basePath="/admin/members" />
+      <MembersView access={access} searchParams={sp} admin pageSize={settings.pageSize} timezone={tz} basePath="/admin/members" />
     </>
   );
 }

@@ -1,21 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePage } from "@/lib/auth/session";
-import { getSettings, getStaffPerformance } from "@/lib/server/stats";
+import { getStaffPerformance } from "@/lib/server/stats";
 import { listStaff } from "@/lib/server/staff";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/panel";
 import { CreateStaffDialog } from "@/features/staff/staff-forms";
 import { formatDate, nf, todayIn } from "@/lib/format";
+import { getViewerTimeZone } from "@/lib/server/viewer-tz";
 
 export const metadata: Metadata = { title: "Kelola Staff" };
 
 export default async function StaffListPage() {
   const { access } = await requirePage("superadmin");
-  const settings = await getSettings();
-  const to = todayIn(settings.timezone);
-  const [staff, perf] = await Promise.all([listStaff(access), getStaffPerformance(access, `${to.slice(0, 8)}01`, to)]);
+  const tz = await getViewerTimeZone();
+  const to = todayIn(tz);
+  const [staff, perf] = await Promise.all([listStaff(access), getStaffPerformance(access, `${to.slice(0, 8)}01`, to, tz)]);
   const perfById = new Map(perf.map((p) => [p.staffId, p]));
   return (
     <>
@@ -51,7 +52,7 @@ export default async function StaffListPage() {
                       <td className="px-4 py-3">{s.isActive ? <Badge tone="success">Aktif</Badge> : <Badge tone="danger">Nonaktif</Badge>}</td>
                       <td className="px-4 py-3 text-right tnum">{nf.format(p?.accepted ?? 0)}</td>
                       <td className="px-4 py-3 text-right tnum">{nf.format(p?.activeOwned ?? 0)}</td>
-                      <td className="px-4 py-3 text-muted">{formatDate(s.createdAt, settings.timezone)}</td>
+                      <td className="px-4 py-3 text-muted">{formatDate(s.createdAt, tz)}</td>
                     </tr>
                   );
                 })}

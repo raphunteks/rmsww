@@ -9,7 +9,7 @@ export interface SlipData {
   phoneNumber: string;
   referral: string;
   inputBy: string;
-  at: string; // formatted WITA time
+  at: string; // waktu terformat di zona perangkat
 }
 
 /**

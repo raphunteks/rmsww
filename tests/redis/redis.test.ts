@@ -160,6 +160,30 @@ describe.skipIf(!hasRedis)("Upstash Redis real integration tests", () => {
     await expect(submitBulk(staff1Access, changed, "bulk_idem_001")).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT" });
   });
 
+  it("stores UTC and buckets stats by the viewer's device time zone", async () => {
+    const { submitSingle, listMembers } = await import("@/lib/server/referrals");
+    const { getDashboardStats, getTrend, getSettings } = await import("@/lib/server/stats");
+    const { addDays, todayIn } = await import("@/lib/format");
+
+    await submitSingle(staff1Access, { userId: "TZ-USER", phoneNumber: "0811111111", referral: "TZ-REF", idempotencyKey: "tz_key_0001" });
+    const row = (await listMembers(staff1Access, { pageSize: 100 })).rows.find((r) => r.userId === "TZ-USER");
+    expect(row?.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
+
+    // The same stored instant is "today" in every zone, but the calendar day can differ.
+    for (const tz of ["Pacific/Kiritimati", "Asia/Jakarta", "Asia/Makassar", "Pacific/Pago_Pago"]) {
+      const today = todayIn(tz);
+      const stats = await getDashboardStats(staff1Access, undefined, tz);
+      expect(stats.acceptedToday).toBeGreaterThanOrEqual(1);
+      const trend = await getTrend(staff1Access, addDays(today, -1), today, undefined, tz);
+      expect(trend.map((t) => t.day)).toEqual([addDays(today, -1), today]);
+      expect(trend.at(-1)!.accepted).toBeGreaterThanOrEqual(1);
+    }
+    expect(todayIn("Pacific/Kiritimati")).not.toBe(todayIn("Pacific/Pago_Pago")); // UTC+14 vs UTC-11
+
+    // The display zone is no longer a global setting.
+    expect(Object.keys(await getSettings())).not.toContain("timezone");
+  });
+
   it("isolates staff data, preserves soft-delete reservation, transfers ownership, and protects last superadmin", async () => {
     const { listMembers, adminSoftDelete, adminRestore, adminTransfer, submitSingle } = await import("@/lib/server/referrals");
     const { updateStaff } = await import("@/lib/server/staff");

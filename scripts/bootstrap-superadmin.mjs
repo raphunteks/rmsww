@@ -86,7 +86,6 @@ function parseJson(val) {
 const redis = new Redis({ url, token });
 
 // Initialize default app settings if not present
-await redis.hsetnx(rk("settings"), "timezone", "Asia/Makassar");
 await redis.hsetnx(rk("settings"), "page_size", "25");
 await redis.hsetnx(rk("settings"), "bulk_limit", "500");
 await redis.hsetnx(rk("settings"), "submit_rate_per_minute", "30");

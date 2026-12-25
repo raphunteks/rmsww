@@ -23,7 +23,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             Setiap data member yang Anda input langsung diperiksa. Yang sudah terdaftar tidak akan tercatat dua kali.
           </p>
         </div>
-        <p className="relative text-sm text-white/60">Waktu ditampilkan dalam WITA (Asia/Makassar).</p>
       </aside>
       <div className="flex items-center justify-center px-5 py-12 sm:px-10">
         <div className="w-full max-w-[400px]">

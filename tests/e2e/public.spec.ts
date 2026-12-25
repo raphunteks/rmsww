@@ -51,3 +51,18 @@ test.describe("public surface (no session)", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Atur ulang kata sandi");
   });
 });
+
+test.describe("device time zone", () => {
+  test.use({ timezoneId: "Asia/Jakarta" });
+
+  test("login shows no hard-coded zone, and the device zone is sent as a cookie", async ({ page, context }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { level: 1, name: "Masuk ke RMS" })).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("WITA");
+    await expect(page.locator("body")).not.toContainText("Asia/Makassar");
+    await expect.poll(async () => (await context.cookies()).find((c) => c.name === "rms_tz")?.value).toBe("Asia/Jakarta");
+    const cookie = (await context.cookies()).find((c) => c.name === "rms_tz")!;
+    expect(cookie.sameSite).toBe("Lax");
+    expect(cookie.httpOnly).toBe(false);
+  });
+});

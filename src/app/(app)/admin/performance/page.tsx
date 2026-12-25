@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePage } from "@/lib/auth/session";
-import { getSettings, getStaffPerformance, getTrend } from "@/lib/server/stats";
+import { getStaffPerformance, getTrend } from "@/lib/server/stats";
 import { PageHeader } from "@/components/layout/page-header";
 import { Panel } from "@/components/ui/panel";
 import { Badge } from "@/components/ui/badge";
@@ -9,18 +9,19 @@ import { LazyTrendChart } from "@/features/dashboard/trend-chart-lazy";
 import { StaffBars } from "@/features/dashboard/staff-bars";
 import { PeriodPicker } from "@/features/reports/period-picker";
 import { resolvePeriod } from "@/features/reports/period";
-import { formatDay, nf } from "@/lib/format";
+import { formatDay, nf, tzLabel } from "@/lib/format";
+import { getViewerTimeZone } from "@/lib/server/viewer-tz";
 
 export const metadata: Metadata = { title: "Performa Staff" };
 
 export default async function AdminPerformance({ searchParams }: { searchParams: Promise<{ period?: string; from?: string; to?: string }> }) {
   const { access } = await requirePage("superadmin");
-  const [settings, sp] = await Promise.all([getSettings(), searchParams]);
-  const p = resolvePeriod(sp, settings.timezone);
-  const [perf, trend] = await Promise.all([getStaffPerformance(access, p.from, p.to), getTrend(access, p.from, p.to)]);
+  const [tz, sp] = await Promise.all([getViewerTimeZone(), searchParams]);
+  const p = resolvePeriod(sp, tz);
+  const [perf, trend] = await Promise.all([getStaffPerformance(access, p.from, p.to, tz), getTrend(access, p.from, p.to, undefined, tz)]);
   return (
     <>
-      <PageHeader title="Performa Staff" description={`${p.label}: ${formatDay(p.from)} – ${formatDay(p.to)} (WITA). Riwayat dihitung dari percobaan pengiriman; kepemilikan dari data aktif saat ini.`} />
+      <PageHeader title="Performa Staff" description={`${p.label}: ${formatDay(p.from)} – ${formatDay(p.to)} (${tzLabel(tz)}). Riwayat dihitung dari percobaan pengiriman; kepemilikan dari data aktif saat ini.`} />
       <div className="grid gap-6">
         <PeriodPicker period={p.key} from={p.from} to={p.to} />
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
