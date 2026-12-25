@@ -52,7 +52,7 @@ test("reduced motion: content is complete, nothing stuck invisible", async ({ br
 test("keyboard: tab order reaches every login control with a visible focus ring", async ({ page }) => {
   await page.goto("/login");
   const seen: string[] = [];
-  // Email is autofocused; the remaining controls: password, show-password, submit, forgot link.
+  // "Email atau UserID" is autofocused; the remaining controls: password, show-password, submit, forgot link.
   for (let i = 0; i < 4; i++) {
     await page.keyboard.press("Tab");
     const info = await page.evaluate(() => {

@@ -82,7 +82,7 @@ export async function exportSummary(
     p.fullName,
     p.email,
     p.role === "superadmin" ? "Superadmin" : "Staff",
-    p.isActive ? "Aktif" : "Nonaktif",
+    p.deleted ? "Dihapus" : p.isActive ? "Aktif" : "Nonaktif",
     p.accepted,
     p.duplicate,
     p.invalid,

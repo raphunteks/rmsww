@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { getRedis, rk } from "@/lib/redis/client";
 import {
+  DELETED_ACCOUNT_LABEL,
   getReferralById,
   getReferralsByIds,
   getUserById,
@@ -173,7 +174,7 @@ async function processSubmission(
     await limit(`submit:${profile.id}`, settings.submitRatePerMinute, 60);
 
     const batchId = randomUUID();
-    const label = profile.fullName.trim() || profile.email.split("@")[0] || "Staff";
+    const label = profile.fullName.trim() || profile.username || profile.email?.split("@")[0] || "Staff";
     const results: RowResult[] = [];
     let accepted = 0;
     let duplicate = 0;
@@ -441,7 +442,7 @@ export async function listMembers(access: Access, f: ListFilters) {
     referral: r.referralCode,
     createdByLabel: r.createdByName,
     ownerId: r.ownerId,
-    ownerName: ownerMap.get(r.ownerId)?.fullName ?? null,
+    ownerName: ownerMap.get(r.ownerId)?.fullName ?? DELETED_ACCOUNT_LABEL,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
     status: r.deletedAt ? "deleted" : "active",
