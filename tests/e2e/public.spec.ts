@@ -77,6 +77,79 @@ test.describe("landing page", () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     expect(overflow).toBe(false);
   });
+
+  test("footer credits DentsWeb in a new tab; no version label", async ({ page }) => {
+    await page.goto("/");
+    const credit = page.getByRole("contentinfo").getByRole("link", { name: "© 2026 Referral Managements Systems by DentsWeb" });
+    await expect(credit).toHaveAttribute("href", "https://www.dentsweb.my.id/");
+    await expect(credit).toHaveAttribute("target", "_blank");
+    await expect(credit).toHaveAttribute("rel", /noopener/);
+    await expect(page.locator("body")).not.toContainText("Versi 1.3");
+    await expect(page.locator("body")).not.toContainText("© 2026 Register Referral");
+  });
+
+  test("mobile: scrolling to the bottom reveals every section, with a top progress bar and no overflow", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "mobile-only scroll sequence");
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // The primary CTA sits inside the first viewport on a phone.
+    const cta = page.getByRole("link", { name: /^(Masuk ke panel|Buka dashboard)$/ }).first();
+    const box = await cta.boundingBox();
+    const vh = page.viewportSize()!.height;
+    expect(box && box.y + box.height).toBeLessThanOrEqual(vh);
+
+    const progress = page.getByTestId("reading-progress");
+    await expect(progress).toBeAttached();
+
+    await page.mouse.move(page.viewportSize()!.width / 2, vh / 2);
+    for (let i = 0; i < 80; i++) {
+      const before = await page.evaluate(() => window.scrollY);
+      await page.mouse.wheel(0, 500);
+      await page.waitForTimeout(120);
+      // Some mobile emulations ignore wheel input; fall back to a programmatic step of the same size.
+      if ((await page.evaluate(() => window.scrollY)) === before) await page.evaluate(() => window.scrollBy(0, 500));
+      const atEnd = await page.evaluate(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2);
+      if (atEnd) break;
+    }
+    await page.waitForTimeout(1200); // let the last reveals finish
+
+    const h2 = page.locator("main h2");
+    const count = await h2.count();
+    expect(count).toBeGreaterThanOrEqual(5);
+    for (let i = 0; i < count; i++) {
+      const el = h2.nth(i);
+      await expect(el).toBeVisible();
+      await expect
+        .poll(() => el.evaluate((n) => [...n.querySelectorAll("[data-w]")].every((w) => getComputedStyle(w).opacity === "1")))
+        .toBe(true);
+    }
+    await expect(progress).toBeVisible();
+    const scale = await progress.locator("[data-bar]").evaluate((n) => new DOMMatrix(getComputedStyle(n).transform).a);
+    expect(scale).toBeGreaterThan(0.9);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow).toBe(false);
+  });
+
+  test("reduced motion: every heading and stage title is fully visible without scrolling", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.waitForTimeout(600);
+    const hidden = await page.evaluate(() => {
+      const effective = (el: Element | null): number => {
+        let o = 1;
+        for (let n = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity);
+        return o;
+      };
+      const stages = document.querySelector('[aria-label="Tahapan pencatatan data member"]');
+      const targets = [
+        ...document.querySelectorAll("main h2, main h2 [data-w]"),
+        ...(stages ? stages.querySelectorAll("h3") : []),
+      ];
+      return { total: targets.length, hidden: targets.filter((t) => effective(t) < 1).map((t) => t.textContent?.slice(0, 40)) };
+    });
+    expect(hidden.total).toBeGreaterThan(8);
+    expect(hidden.hidden).toEqual([]);
+  });
 });
 
 test.describe("tema", () => {

@@ -544,6 +544,93 @@ export async function adminRestore(access: Access, id: string) {
   });
 }
 
+export const MEMBER_BULK_LIMIT = 200;
+export interface BulkMemberResult {
+  affected: number;
+  skipped: number;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** 1–200 unique, well-formed UUIDs (lower-cased). Anything else is rejected outright. */
+function validateBulkIds(ids: unknown): string[] {
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > MEMBER_BULK_LIMIT) {
+    throw new AppError("INVALID_INPUT", "MEMBER_IDS_INVALID");
+  }
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of ids) {
+    if (typeof raw !== "string" || !UUID_RE.test(raw)) throw new AppError("INVALID_INPUT", "MEMBER_IDS_INVALID");
+    const id = raw.toLowerCase();
+    if (seen.has(id)) throw new AppError("INVALID_INPUT", "MEMBER_IDS_INVALID");
+    seen.add(id);
+    out.push(id);
+  }
+  return out;
+}
+
+/**
+ * Shared engine for bulk soft delete / restore. Each record is changed with the same
+ * CAS-on-updatedAt write (`saveReferralCas`) as the single actions, so the stored record,
+ * its index entries and the global UserID+Referral reservation are never touched: only
+ * deletedAt/deletedBy/updatedAt change. Records already in the target state or missing are
+ * skipped. A record that changes concurrently is re-read (bounded retries) and re-evaluated.
+ */
+async function bulkSetDeleted(access: Access, rawIds: unknown, target: "deleted" | "active"): Promise<BulkMemberResult> {
+  const actor = await requireLiveActive(access, "superadmin");
+  const ids = validateBulkIds(rawIds);
+
+  const applyOne = async (id: string, initial: ReferralRecord | null): Promise<boolean> => {
+    let oldRec = initial;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!oldRec) return false;
+      const isDeleted = oldRec.deletedAt !== null;
+      if ((target === "deleted") === isDeleted) return false;
+
+      const now = new Date().toISOString();
+      const newRec: ReferralRecord =
+        target === "deleted"
+          ? { ...oldRec, deletedAt: now, deletedBy: actor.id, updatedAt: now }
+          : { ...oldRec, deletedAt: null, deletedBy: null, updatedAt: now };
+
+      if (await saveReferralCas(oldRec.updatedAt, newRec)) {
+        await writeAudit({
+          actorId: actor.id,
+          action: target === "deleted" ? "referral.soft_deleted" : "referral.restored",
+          entityType: "referral",
+          entityId: id,
+          oldValues: referralSnapshot(oldRec),
+          newValues: referralSnapshot(newRec),
+          metadata: { bulk: true },
+        });
+        return true;
+      }
+      oldRec = await getReferralById(id);
+    }
+    return false;
+  };
+
+  const records = new Map((await getReferralsByIds(ids)).map((r) => [r.id, r]));
+  let affected = 0;
+  // Independent keys: process in small parallel chunks to bound request fan-out.
+  for (let i = 0; i < ids.length; i += 20) {
+    const chunk = ids.slice(i, i + 20);
+    const results = await Promise.all(chunk.map((id) => applyOne(id, records.get(id) ?? null)));
+    affected += results.filter(Boolean).length;
+  }
+  return { affected, skipped: ids.length - affected };
+}
+
+/** Bulk version of `adminSoftDelete` (superadmin only). Pairs stay reserved. */
+export async function adminBulkSoftDelete(access: Access, ids: string[]): Promise<BulkMemberResult> {
+  return bulkSetDeleted(access, ids, "deleted");
+}
+
+/** Bulk version of `adminRestore` (superadmin only). */
+export async function adminBulkRestore(access: Access, ids: string[]): Promise<BulkMemberResult> {
+  return bulkSetDeleted(access, ids, "active");
+}
+
 export async function adminTransfer(access: Access, id: string, newOwnerId: string) {
   const actor = await requireLiveActive(access, "superadmin");
   const targetOwner = await getUserById(newOwnerId);

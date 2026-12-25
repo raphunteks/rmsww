@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  ArrowUpRight,
   ChevronDown,
   ClipboardPaste,
   Clock3,
@@ -13,7 +14,7 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { HeroCopy, HeroItem, HeroMark } from "./hero-intro";
-import { RevealWords, Rise, ScrollRail } from "./scroll-fx";
+import { ReadingProgress, RevealWords, Rise, ScrollRail } from "./scroll-fx";
 import { Stages } from "./stages";
 import { Faq } from "./faq";
 import { ZoneClocks } from "./zone-clocks";
@@ -88,11 +89,12 @@ export function Landing({ dashboardHref }: { dashboardHref: string | null }) {
             </Link>
           </div>
         </nav>
+        <ReadingProgress />
       </header>
 
       <main id="konten">
         {/* 1. Hero */}
-        <section className="mx-auto grid min-h-[calc(100dvh-4.5rem)] max-w-[1240px] items-center gap-14 px-5 py-16 md:px-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:py-20">
+        <section className="mx-auto grid max-w-[1240px] items-center gap-10 px-5 pt-10 pb-16 md:px-10 md:py-16 lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-14 lg:py-20">
           <HeroCopy>
             <HeroItem>
               <h1 className="text-[clamp(2.5rem,5.2vw,4.25rem)] leading-[1] font-extrabold tracking-[-0.035em] text-balance">
@@ -100,11 +102,11 @@ export function Landing({ dashboardHref }: { dashboardHref: string | null }) {
               </h1>
             </HeroItem>
             <HeroItem>
-              <p className="mt-7 max-w-[52ch] text-lg leading-relaxed text-muted md:text-xl">
+              <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-muted md:mt-7 md:text-xl">
                 Panel internal untuk tim referral. Data member yang kembar tertahan sejak diketik, staff bekerja cepat, dan Superadmin melihat seluruh catatan.
               </p>
             </HeroItem>
-            <HeroItem className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
+            <HeroItem className="mt-8 flex flex-wrap md:mt-10 items-center gap-x-7 gap-y-4">
               <Cta href={ctaHref}>{ctaLabel}</Cta>
               <a href="#cara-kerja" className="group inline-flex min-h-11 items-center gap-1.5 font-semibold underline decoration-border-strong decoration-2 underline-offset-8 hover:decoration-primary">
                 Lihat alurnya
@@ -112,7 +114,7 @@ export function Landing({ dashboardHref }: { dashboardHref: string | null }) {
               </a>
             </HeroItem>
             <HeroItem>
-              <dl className="mt-12 grid max-w-xl grid-cols-3 gap-6 border-t border-border pt-6 text-sm">
+              <dl className="mt-10 grid max-w-xl md:mt-12 grid-cols-3 gap-6 border-t border-border pt-6 text-sm">
                 <div>
                   <dt className="text-muted">Per kiriman</dt>
                   <dd className="mt-1 font-semibold">500 baris</dd>
@@ -230,7 +232,9 @@ export function Landing({ dashboardHref }: { dashboardHref: string | null }) {
             <RevealWords text="Yang sering ditanyakan." className="text-[clamp(2.2rem,5vw,4rem)] leading-[1.02] font-extrabold tracking-[-0.03em]" />
             <p className="mt-5 max-w-[40ch] text-muted">Jawaban singkat soal akun, data kembar, dan zona waktu.</p>
           </div>
-          <Faq items={FAQ} />
+          <Rise stagger={0.06}>
+            <Faq items={FAQ} />
+          </Rise>
         </section>
 
         {/* 6. Ajakan akhir */}
@@ -287,9 +291,19 @@ export function Landing({ dashboardHref }: { dashboardHref: string | null }) {
             </ul>
           </nav>
         </div>
-        <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-3 border-t border-border px-5 py-6 text-xs text-muted md:px-10">
-          <p>© 2026 Register Referral</p>
-          <p>Versi 1.3</p>
+        <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-3 border-t border-border px-5 py-4 text-xs text-muted md:px-10">
+          <p>
+            <a
+              href="https://www.dentsweb.my.id/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex min-h-11 items-center gap-1 rounded-sm font-medium text-muted underline decoration-border-strong decoration-1 underline-offset-4 transition-colors hover:text-foreground hover:decoration-primary focus-visible:text-foreground focus-visible:decoration-primary"
+            >
+              © 2026 Referral Managements Systems by DentsWeb
+              <span className="sr-only"> (membuka tab baru)</span>
+              <ArrowUpRight aria-hidden className="size-3.5 shrink-0 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
+          </p>
         </div>
         <p
           aria-hidden

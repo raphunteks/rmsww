@@ -4,7 +4,10 @@ import { expect, test } from "@playwright/test";
 const PAGES = ["/", "/login", "/reset-password"];
 
 for (const path of PAGES) {
+  // Animasi scroll sengaja meninggalkan elemen di bawah layar pada opacity parsial sampai di-scroll.
+  // Kontras dinilai pada keadaan akhir (reduced motion), seperti yang dilihat pengguna setelah animasi selesai.
   test(`axe: ${path} has no WCAG 2.2 A/AA violations (light)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);
     await page.waitForTimeout(1200); // let the reveal animation settle
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -12,7 +15,7 @@ for (const path of PAGES) {
   });
 
   test(`axe: ${path} has no violations (tema krem)`, async ({ browser }) => {
-    const ctx = await browser.newContext();
+    const ctx = await browser.newContext({ reducedMotion: "reduce" });
     await ctx.addInitScript(() => localStorage.setItem("theme", "cream"));
     const page = await ctx.newPage();
     await page.goto(path);

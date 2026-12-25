@@ -81,7 +81,15 @@ export async function MembersView({
             </div>
           )}
         </div>
-        <MembersTable rows={page.rows} admin={admin} timezone={timezone} owners={owners} />
+        <MembersTable
+          // Remount on every page/filter change so the bulk selection starts empty.
+          key={`${keep.toString()}|${cursor ?? ""}`}
+          rows={page.rows}
+          admin={admin}
+          timezone={timezone}
+          owners={owners}
+          statusFilter={filters.status}
+        />
         {(prevHref || nextHref) && (
           <nav aria-label="Halaman" className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
             {prevHref ? (

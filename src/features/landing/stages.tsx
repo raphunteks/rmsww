@@ -110,8 +110,10 @@ const STAGES: Stage[] = [
 
 /**
  * Bagian "Cara kerja": di desktop di-pin dan berganti tahap mengikuti scroll (GSAP ScrollTrigger,
- * scrub). Tahap terakhir menggelapkan latar. Di mobile dan dengan reduced-motion, tahapan
- * tampil bertumpuk biasa.
+ * scrub). Tahap terakhir menggelapkan latar. Di mobile (< 1024px) tahapan bertumpuk, tetapi
+ * masing-masing masuk dengan scrub: teks besar bergeser dan membesar, judul dan isi naik, kartu
+ * miring lalu rebah, latar tahap terakhir terbuka lewat clip-path, dan bar kecil yang menempel
+ * di bawah header menunjukkan "Tahap n/4". Dengan reduced-motion semuanya statis dan terlihat.
  */
 export function Stages() {
   const ref = useRef<HTMLElement>(null);
@@ -119,6 +121,7 @@ export function Stages() {
   const activeRef = useRef(0);
   const [active, setActive] = useState(0);
   const [pinned, setPinned] = useState(false);
+  const [mobileStage, setMobileStage] = useState(0);
 
   useGSAP(
     () => {
@@ -144,6 +147,69 @@ export function Stages() {
           setPinned(false);
         };
       });
+      mm.add("(max-width: 1023px) and (prefers-reduced-motion: no-preference)", () => {
+        const root = ref.current;
+        if (!root) return;
+        const list = root.querySelector("ol");
+        const bar = root.querySelector<HTMLElement>("[data-stage-bar]");
+        const fills = gsap.utils.toArray<HTMLElement>("[data-stage-fill]", root);
+        const items = gsap.utils.toArray<HTMLElement>("[data-stage]", root);
+
+        // Bar kemajuan kecil: muncul hanya saat daftar tahapan ada di layar.
+        if (bar && list) {
+          gsap.set(bar, { autoAlpha: 0, y: -8 });
+          ScrollTrigger.create({
+            trigger: list,
+            start: "top 70%",
+            end: "bottom 35%",
+            onToggle: (self) =>
+              gsap.to(bar, { autoAlpha: self.isActive ? 1 : 0, y: self.isActive ? 0 : -8, duration: 0.35, ease: "expo.out", overwrite: true }),
+          });
+        }
+
+        items.forEach((li, i) => {
+          const fill = fills[i];
+          if (fill) {
+            gsap.fromTo(
+              fill,
+              { scaleX: 0 },
+              { scaleX: 1, ease: "none", scrollTrigger: { trigger: li, start: "top 70%", end: "bottom 70%", scrub: 0.3 } },
+            );
+          }
+          ScrollTrigger.create({
+            trigger: li,
+            start: "top 55%",
+            end: "bottom 55%",
+            onToggle: (self) => {
+              if (self.isActive) setMobileStage(i);
+            },
+          });
+
+          const tl = gsap.timeline({
+            defaults: { ease: "none" },
+            scrollTrigger: { trigger: li, start: "top 92%", end: "top 30%", scrub: 0.5 },
+          });
+          const display = li.querySelector("[data-stage-display]");
+          const copy = li.querySelectorAll("[data-stage-copy]");
+          const card = li.querySelector("[data-stage-card]");
+          if (i === STAGES.length - 1) {
+            // Latar gelap terbuka dari kartu membulat ke selebar layar. Inset tetap di dalam padding,
+            // jadi teks putih selalu berada di atas latar gelap.
+            tl.fromTo(li, { clipPath: "inset(4% 4% round 28px)" }, { clipPath: "inset(0% 0% round 0px)", duration: 0.6 }, 0);
+          }
+          if (display) tl.fromTo(display, { x: -48, scale: 0.86, transformOrigin: "0% 50%" }, { x: 0, scale: 1, duration: 1 }, 0);
+          if (copy.length) tl.fromTo(copy, { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.12 }, 0.1);
+          if (card) {
+            tl.fromTo(
+              card,
+              { rotateX: 22, y: 48, opacity: 0.35, transformPerspective: 900, transformOrigin: "50% 0%" },
+              { rotateX: 0, y: 0, opacity: 1, duration: 0.7 },
+              0.3,
+            );
+          }
+        });
+        return () => setMobileStage(0);
+      });
       return () => mm.revert();
     },
     { scope: ref },
@@ -163,6 +229,24 @@ export function Stages() {
       aria-label="Tahapan pencatatan data member"
       className={cn("relative transition-colors duration-700 lg:min-h-dvh", dark ? "bg-[#0d1d33] text-white" : "bg-surface-2")}
     >
+      {/* Mobile: penanda tahap yang menempel di bawah header. Tinggi 0 agar tidak menggeser tata letak. */}
+      <div aria-hidden className="pointer-events-none sticky top-[69px] z-20 h-0 lg:hidden">
+        <div
+          data-stage-bar
+          className="invisible mx-auto mt-2 flex w-fit items-center gap-3 rounded-full border border-border bg-surface/90 px-3.5 py-2 text-xs font-semibold text-foreground opacity-0 shadow-[0_10px_30px_-18px_rgba(16,35,63,0.5)] backdrop-blur-md"
+        >
+          <span className="tabular-nums">
+            Tahap {mobileStage + 1}/{STAGES.length}
+          </span>
+          <span className="flex gap-1">
+            {STAGES.map((s) => (
+              <span key={s.label} className="block h-1 w-5 overflow-hidden rounded-full bg-border-strong/60">
+                <span data-stage-fill className="block h-full w-full origin-left scale-x-0 rounded-full bg-marker" />
+              </span>
+            ))}
+          </span>
+        </div>
+      </div>
       <div className={cn("mx-auto max-w-[1240px] px-5 md:px-10", pinned && "relative h-dvh")}>
         {pinned && (
           <div className="absolute top-[14vh] left-5 z-10 flex gap-2 md:left-10" role="tablist" aria-label="Pilih tahap">
@@ -193,6 +277,7 @@ export function Stages() {
             return (
               <li
                 key={s.label}
+                data-stage
                 aria-hidden={pinned && !visible ? true : undefined}
                 className={cn(
                   "grid items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-16",
@@ -202,11 +287,12 @@ export function Stages() {
                 )}
               >
                 <div className="min-w-0">
-                  <p className={cn("text-sm font-semibold", last ? "text-marker" : "text-primary")}>
+                  <p data-stage-copy className={cn("text-sm font-semibold", last ? "text-marker" : "text-primary")}>
                     Tahap {i + 1}: {s.label}
                   </p>
                   <p
                     aria-hidden
+                    data-stage-display
                     className={cn(
                       "mt-3 text-[clamp(2.6rem,8vw,6.5rem)] leading-[0.95] break-words",
                       s.mono ? "font-mono font-bold tracking-tight" : "font-extrabold tracking-[-0.04em]",
@@ -215,10 +301,11 @@ export function Stages() {
                   >
                     {s.display}
                   </p>
-                  <h3 className="mt-8 max-w-[22ch] text-2xl leading-tight font-bold md:text-[2rem]">{s.title}</h3>
-                  <p className={cn("mt-3 max-w-[52ch]", last ? "text-white/72" : "text-muted")}>{s.body}</p>
+                  <h3 data-stage-copy className="mt-8 max-w-[22ch] text-2xl leading-tight font-bold md:text-[2rem]">{s.title}</h3>
+                  <p data-stage-copy className={cn("mt-3 max-w-[52ch]", last ? "text-white/72" : "text-muted")}>{s.body}</p>
                 </div>
                 <div
+                  data-stage-card
                   className={cn(
                     "rounded-[1.75rem] border p-6 shadow-[0_30px_60px_-36px_rgba(16,35,63,0.45)] md:p-7",
                     last ? "border-white/12 bg-white/5" : "border-border bg-surface",
