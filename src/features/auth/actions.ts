@@ -5,10 +5,11 @@ import { z } from "zod";
 import { RECOVERY_COOKIE, verifyRecoveryToken } from "@/lib/auth/recovery";
 import { createSession, destroySession, getAccess, homeFor } from "@/lib/auth/session";
 import { verifyPassword } from "@/lib/auth/password";
-import { getUserByEmail } from "@/lib/redis/store";
+import { getUserByEmail, getUserByUsername } from "@/lib/redis/store";
 import { limit } from "@/lib/server/ratelimit";
 import { FIELD_MESSAGES, MESSAGES } from "@/lib/errors";
 import { issueResetTokenForEmail, passwordSchema, setUserPassword } from "@/lib/server/staff";
+import { parseLoginIdentifier } from "@/lib/validation/staff";
 
 export interface FormState {
   error?: string;
@@ -27,27 +28,53 @@ function safeNext(next: unknown): string | null {
   return typeof next === "string" && /^\/(admin|staff)(\/[\w/-]*)?$/.test(next) ? next : null;
 }
 
-const loginSchema = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1).max(200) });
+const LOGIN_FAILED = "UserID/email atau kata sandi salah, atau akun tidak aktif.";
+const LOGIN_RATE_LIMITED = "Terlalu banyak percobaan masuk. Tunggu satu menit lalu coba lagi.";
+/**
+ * Well-formed scrypt hash of a random throwaway secret. Unknown or inactive accounts are still
+ * verified against it, so every failed login costs the same scrypt work (no timing oracle).
+ */
+const DUMMY_PASSWORD_HASH =
+  "scrypt$16384$8$1$c19106f60606a2dc91ee4b6a59fee977$" +
+  "a83d7fcb9c4bfbc17057bc77517738b48fc48ba09eda76ae43c093732dcd4c27671e823fdca9c7c3a7bd3622a7f789b252118c21a6bfa53cd5edb0132acbedc0";
+const passwordInput = z.string().min(1).max(200);
 
+/** Login accepts an email (contains "@") or a staff UserID in the `identifier` field. */
 export async function signInAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const parsed = loginSchema.safeParse({ email: form.get("email"), password: form.get("password") });
-  if (!parsed.success) return { error: "Masukkan email dan kata sandi yang valid." };
+  const rawIdentifier = form.get("identifier") ?? form.get("email");
+  const identifier = typeof rawIdentifier === "string" ? rawIdentifier.trim().toLowerCase() : "";
+  const password = passwordInput.safeParse(form.get("password"));
+  if (!identifier || identifier.length > 254 || !password.success) {
+    return { error: "Masukkan email atau UserID dan kata sandi." };
+  }
   try {
     const ip = await clientIp();
     await limit(`login-ip:${ip}`, 30, 60);
-    await limit(`login:${ip}:${parsed.data.email}`, 10, 60);
-    await limit(`login-acct:${parsed.data.email}`, 20, 15 * 60);
+    await limit(`login:${ip}:${identifier}`, 10, 60);
+    await limit(`login-acct:${identifier}`, 20, 15 * 60);
   } catch {
-    return { error: "Terlalu banyak percobaan masuk. Tunggu satu menit lalu coba lagi." };
+    return { error: LOGIN_RATE_LIMITED };
   }
 
-  const user = await getUserByEmail(parsed.data.email);
-  if (!user || !user.isActive) {
-    return { error: "Email atau kata sandi salah, atau akun tidak aktif." };
+  // Malformed identifiers fail exactly like unknown accounts (no enumeration hints).
+  const parsed = parseLoginIdentifier(identifier);
+  const user = !parsed
+    ? null
+    : parsed.kind === "email"
+      ? await getUserByEmail(parsed.value)
+      : await getUserByUsername(parsed.value);
+  if (user) {
+    // Per-account limit independent of how the account is named (email vs UserID).
+    try {
+      await limit(`login-acct-id:${user.id}`, 20, 15 * 60);
+    } catch {
+      return { error: LOGIN_RATE_LIMITED };
+    }
   }
-  const ok = await verifyPassword(parsed.data.password, user.passwordHash);
-  if (!ok) {
-    return { error: "Email atau kata sandi salah, atau akun tidak aktif." };
+  // Always run scrypt, even for unknown/inactive accounts, to equalize response timing.
+  const ok = await verifyPassword(password.data, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
+  if (!user || !user.isActive || !ok) {
+    return { error: LOGIN_FAILED };
   }
 
   await createSession(user.id);

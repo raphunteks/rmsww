@@ -3,6 +3,7 @@ import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
 import { getRedis, rk } from "@/lib/redis/client";
 import {
+  DELETED_ACCOUNT_LABEL,
   getAllUsers,
   getAttemptsByIds,
   getReferralsByIds,
@@ -38,14 +39,20 @@ export interface TrendPoint {
 export interface StaffPerformance {
   staffId: string;
   fullName: string;
-  email: string;
+  username: string | null;
+  email: string | null;
   role: "superadmin" | "staff";
   isActive: boolean;
   accepted: number;
   duplicate: number;
   invalid: number;
   activeOwned: number;
+  /** True only for the aggregate row of permanently deleted accounts. */
+  deleted?: boolean;
 }
+
+/** staffId of the single aggregate row that collects attempts of deleted accounts. */
+export const DELETED_STAFF_ROW_ID = "deleted";
 
 export interface AppSettings {
   pageSize: number;
@@ -276,20 +283,47 @@ export async function getStaffPerformance(
     if (!r.deletedAt) ownedByStaff.set(r.ownerId, (ownedByStaff.get(r.ownerId) ?? 0) + 1);
   }
 
-  return users
-    .map((u) => {
-      const a = attByStaff.get(u.id) ?? { accepted: 0, duplicate: 0, invalid: 0 };
-      return {
-        staffId: u.id,
-        fullName: u.fullName,
-        email: u.email,
-        role: u.role,
-        isActive: u.isActive,
-        accepted: a.accepted,
-        duplicate: a.duplicate,
-        invalid: a.invalid,
-        activeOwned: ownedByStaff.get(u.id) ?? 0,
-      };
-    })
-    .sort((a, b) => b.accepted - a.accepted || a.fullName.localeCompare(b.fullName));
+  const rows: StaffPerformance[] = users.map((u) => {
+    const a = attByStaff.get(u.id) ?? { accepted: 0, duplicate: 0, invalid: 0 };
+    return {
+      staffId: u.id,
+      fullName: u.fullName,
+      username: u.username ?? null,
+      email: u.email ?? null,
+      role: u.role,
+      isActive: u.isActive,
+      accepted: a.accepted,
+      duplicate: a.duplicate,
+      invalid: a.invalid,
+      activeOwned: ownedByStaff.get(u.id) ?? 0,
+    };
+  });
+
+  // Attempts (and, defensively, owned records) of permanently deleted accounts are aggregated
+  // into ONE "(akun dihapus)" row so per-staff rows always add up to the totals.
+  if (isAdmin) {
+    const known = new Set(users.map((u) => u.id));
+    const gone = { accepted: 0, duplicate: 0, invalid: 0, activeOwned: 0 };
+    for (const [staffId, a] of attByStaff) {
+      if (known.has(staffId)) continue;
+      gone.accepted += a.accepted;
+      gone.duplicate += a.duplicate;
+      gone.invalid += a.invalid;
+    }
+    for (const [ownerId, n] of ownedByStaff) if (!known.has(ownerId)) gone.activeOwned += n;
+    if (gone.accepted + gone.duplicate + gone.invalid + gone.activeOwned > 0) {
+      rows.push({
+        staffId: DELETED_STAFF_ROW_ID,
+        fullName: DELETED_ACCOUNT_LABEL,
+        username: null,
+        email: null,
+        role: "staff",
+        isActive: false,
+        deleted: true,
+        ...gone,
+      });
+    }
+  }
+
+  return rows.sort((a, b) => b.accepted - a.accepted || a.fullName.localeCompare(b.fullName));
 }

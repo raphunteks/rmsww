@@ -111,7 +111,7 @@ export const getAccess = cache(async (): Promise<Access | null> => {
   if (!user) return null;
   return {
     userId: user.id,
-    email: user.email,
+    email: user.email ?? "",
     fullName: user.fullName,
     role: user.role,
     isActive: user.isActive,

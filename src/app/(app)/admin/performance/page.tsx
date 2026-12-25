@@ -47,8 +47,14 @@ export default async function AdminPerformance({ searchParams }: { searchParams:
                   return (
                     <tr key={r.staffId} className="border-t border-border">
                       <td className="px-5 py-3">
-                        <Link href={`/admin/staff/${r.staffId}`} className="font-semibold text-primary hover:underline">{r.fullName || r.email}</Link>{" "}
-                        {!r.isActive && <Badge tone="danger">Nonaktif</Badge>}
+                        {r.deleted ? (
+                          <span className="font-semibold text-muted">{r.fullName}</span>
+                        ) : (
+                          <>
+                            <Link href={`/admin/staff/${r.staffId}`} className="font-semibold text-primary hover:underline">{r.fullName || r.email}</Link>{" "}
+                            {!r.isActive && <Badge tone="danger">Nonaktif</Badge>}
+                          </>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-right tnum">{nf.format(r.accepted)}</td>
                       <td className="px-4 py-3 text-right tnum">{nf.format(r.duplicate)}</td>
