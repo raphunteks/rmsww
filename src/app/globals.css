@@ -1,0 +1,129 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  RMS design tokens — "buku register".
+  Kertas (paper) · Tinta (ink) · Biru Lontara (primary) · Kunyit (today/active marker)
+  · Segel (duplicate/danger stamp) · Daun (recorded/success).
+*/
+:root {
+  --kertas: #eef1f4;
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --tinta: #16202c;
+  --tinta-muted: #536173;
+  --garis: #d5dbe3;
+  --garis-strong: #b8c1cd;
+  --lontara: #1d4e89;
+  --lontara-hover: #173f70;
+  --lontara-soft: #e3ebf6;
+  --kunyit: #e0a526;
+  --kunyit-soft: #fbf0d4;
+  --segel: #b42318;
+  --segel-soft: #fbe6e4;
+  --daun: #1e7a4a;
+  --daun-soft: #e1f2e8;
+  --ring: #1d4e89;
+  /* validated with dataviz validate_palette.js (light, surface #fff) */
+  --chart-1: #2a62b0;
+  --chart-2: #c8372a;
+  --chart-3: #8a94a3; /* context gray, dashed */
+  --radius: 0.5rem;
+}
+
+.dark {
+  --kertas: #0d131c;
+  --surface: #141c27;
+  --surface-2: #1a2431;
+  --tinta: #e6ebf2;
+  --tinta-muted: #9aa7b8;
+  --garis: #263345;
+  --garis-strong: #34445a;
+  --lontara: #7ea6e0;
+  --lontara-hover: #9bbbea;
+  --lontara-soft: #1b2a40;
+  --kunyit: #f0b93a;
+  --kunyit-soft: #2e2615;
+  --segel: #f2786b;
+  --segel-soft: #3a1c1a;
+  --daun: #5cc28c;
+  --daun-soft: #14301f;
+  --ring: #9bbbea;
+  /* validated (dark, surface #141c27) */
+  --chart-1: #4f8ae0;
+  --chart-2: #e5533f;
+  --chart-3: #6b7789;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--kertas);
+  --color-foreground: var(--tinta);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-muted: var(--tinta-muted);
+  --color-border: var(--garis);
+  --color-border-strong: var(--garis-strong);
+  --color-primary: var(--lontara);
+  --color-primary-hover: var(--lontara-hover);
+  --color-primary-soft: var(--lontara-soft);
+  --color-marker: var(--kunyit);
+  --color-marker-soft: var(--kunyit-soft);
+  --color-danger: var(--segel);
+  --color-danger-soft: var(--segel-soft);
+  --color-success: var(--daun);
+  --color-success-soft: var(--daun-soft);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    font-feature-settings: "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+  }
+}
+
+@layer utilities {
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The single orchestrated motion: the register stamp pressing onto the slip. */
+@keyframes stamp-press {
+  0% { opacity: 0; transform: rotate(-8deg) scale(1.35); }
+  60% { opacity: 1; transform: rotate(-8deg) scale(0.96); }
+  100% { opacity: 1; transform: rotate(-8deg) scale(1); }
+}
+.stamp {
+  animation: stamp-press 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp { animation: none; transform: rotate(-8deg); }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

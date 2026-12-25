@@ -1,0 +1,50 @@
+import type { NextRequest } from "next/server";
+import { authorize } from "@/lib/auth/session";
+import { errorResponse, uuidRe } from "@/lib/server/http";
+import { getSettings } from "@/lib/server/stats";
+import { exportMembers, exportSummary, logExport } from "@/lib/server/exports";
+import { parseMemberFilters } from "@/features/members/filters";
+import { resolvePeriod } from "@/features/reports/period";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const MIME = {
+  csv: "text/csv; charset=utf-8",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+} as const;
+
+export async function GET(req: NextRequest) {
+  try {
+    const { supabase } = await authorize("superadmin");
+    const settings = await getSettings(supabase);
+    const sp = Object.fromEntries(req.nextUrl.searchParams);
+    const format = sp.format === "xlsx" ? "xlsx" : "csv";
+    const stamp = new Date().toISOString().slice(0, 10);
+    let body: Buffer;
+    let name: string;
+    if (sp.type === "summary") {
+      const p = resolvePeriod({ period: "custom", from: sp.from, to: sp.to }, settings.timezone);
+      const staffId = sp.staff && uuidRe.test(sp.staff) ? sp.staff : undefined;
+      body = await exportSummary(supabase, { from: p.from, to: p.to, staffId }, format);
+      name = `laporan-rms-${p.from}_${p.to}.${format}`;
+      await logExport(supabase, "export.report", { format, from: p.from, to: p.to, staff: staffId ?? null });
+    } else {
+      const f = parseMemberFilters(sp, settings.timezone);
+      const out = await exportMembers(supabase, f, format, settings.timezone);
+      body = out.body;
+      name = `data-member-rms-${stamp}.${format}`;
+      await logExport(supabase, "export.referrals", { format, rows: out.count, truncated: out.truncated, filters: { ...f, search: f.search ? "[set]" : null } });
+    }
+    return new Response(new Uint8Array(body), {
+      headers: {
+        "Content-Type": MIME[format],
+        "Content-Disposition": `attachment; filename="${name}"`,
+        "Cache-Control": "private, no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch (e) {
+    return errorResponse(e);
+  }
+}

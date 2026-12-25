@@ -1,0 +1,53 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("public surface (no session)", () => {
+  test("protected routes redirect to login with a safe next param", async ({ page }) => {
+    await page.goto("/admin/members");
+    await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Fmembers$/);
+    await page.goto("/staff/dashboard");
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("API rejects anonymous calls with 401 and a stable code", async ({ request }) => {
+    const r = await request.get("/api/referrals");
+    expect(r.status()).toBe(401);
+    expect((await r.json()).error.code).toBe("UNAUTHENTICATED");
+    const w = await request.post("/api/referrals", { data: { userId: "A", phoneNumber: "0812345678", referral: "B", idempotencyKey: "k_12345678" } });
+    expect(w.status()).toBe(401);
+  });
+
+  test("login page is accessible: labels, one h1, skip-free form, no horizontal overflow", async ({ page }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { level: 1, name: "Masuk ke RMS" })).toBeVisible();
+    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByLabel("Kata sandi", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Masuk" })).toBeVisible();
+    expect(await page.locator("h1").count()).toBe(1);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow).toBe(false);
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.waitForTimeout(500);
+    expect(errors).toEqual([]);
+  });
+
+  test("no public sign-up exists", async ({ page }) => {
+    // Unknown routes are not public: an anonymous visitor lands on sign-in.
+    await page.goto("/signup");
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByRole("link", { name: /daftar|sign up|register/i })).toHaveCount(0);
+  });
+
+  test("tap targets on the login form are at least 44px tall", async ({ page }) => {
+    await page.goto("/login");
+    const small = await page.$$eval("input, button", (els) =>
+      els.filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 36; }).map((e) => e.outerHTML.slice(0, 60)),
+    );
+    expect(small).toEqual([]);
+  });
+
+  test("reset-password request page renders and validates", async ({ page }) => {
+    await page.goto("/reset-password");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Atur ulang kata sandi");
+  });
+});

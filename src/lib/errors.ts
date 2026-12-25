@@ -1,0 +1,118 @@
+/** Stable API error codes (ARCHITECTURE.md) and their Indonesian user messages. */
+export const ERROR_CODES = [
+  "UNAUTHENTICATED",
+  "FORBIDDEN",
+  "ACCOUNT_INACTIVE",
+  "INVALID_INPUT",
+  "DUPLICATE_REFERRAL",
+  "IDEMPOTENCY_CONFLICT",
+  "RATE_LIMIT_EXCEEDED",
+  "NOT_FOUND",
+  "INTERNAL_SERVER_ERROR",
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export const STATUS: Record<ErrorCode, number> = {
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  ACCOUNT_INACTIVE: 403,
+  INVALID_INPUT: 422,
+  DUPLICATE_REFERRAL: 409,
+  IDEMPOTENCY_CONFLICT: 409,
+  RATE_LIMIT_EXCEEDED: 429,
+  NOT_FOUND: 404,
+  INTERNAL_SERVER_ERROR: 500,
+};
+
+export const MESSAGES: Record<ErrorCode, string> = {
+  UNAUTHENTICATED: "Sesi Anda berakhir. Silakan masuk kembali.",
+  FORBIDDEN: "Anda tidak memiliki akses untuk tindakan ini.",
+  ACCOUNT_INACTIVE: "Akun Anda dinonaktifkan. Hubungi Superadmin.",
+  INVALID_INPUT: "Data tidak valid. Periksa kembali isian Anda.",
+  DUPLICATE_REFERRAL: "Data sudah terdaftar.",
+  IDEMPOTENCY_CONFLICT: "Permintaan ini bertabrakan dengan pengiriman sebelumnya. Muat ulang halaman lalu coba lagi.",
+  RATE_LIMIT_EXCEEDED: "Terlalu banyak pengiriman. Tunggu sebentar lalu coba lagi.",
+  NOT_FOUND: "Data tidak ditemukan.",
+  INTERNAL_SERVER_ERROR: "Terjadi kesalahan pada server. Coba lagi beberapa saat lagi.",
+};
+
+/** Field-level codes produced by the database and the client parser. */
+export const FIELD_MESSAGES: Record<string, string> = {
+  USER_ID_REQUIRED: "UserID wajib diisi.",
+  USER_ID_TOO_LONG: "UserID maksimal 128 karakter.",
+  USER_ID_INVALID: "UserID mengandung karakter yang tidak diizinkan.",
+  REFERRAL_REQUIRED: "Referral wajib diisi.",
+  REFERRAL_TOO_LONG: "Referral maksimal 128 karakter.",
+  REFERRAL_INVALID: "Referral mengandung karakter yang tidak diizinkan.",
+  PHONE_REQUIRED: "Nomor HP wajib diisi.",
+  PHONE_INVALID: "Nomor HP harus 6–15 digit angka, boleh diawali +.",
+  ROW_INVALID: "Baris tidak dapat dibaca.",
+  COLUMN_COUNT: "Baris harus berisi tepat 3 kolom: UserID,Nomor HP,Referral.",
+  DUPLICATE_REFERRAL: "Data sudah terdaftar.",
+  BATCH_TOO_LARGE: "Jumlah baris melebihi batas input massal.",
+  ROWS_EMPTY: "Tidak ada baris untuk dikirim.",
+  PAYLOAD_TOO_LARGE: "Ukuran data terlalu besar.",
+  IDEMPOTENCY_KEY_INVALID: "Kunci pengiriman tidak valid. Muat ulang halaman.",
+  FULL_NAME_INVALID: "Nama wajib diisi (maksimal 120 karakter).",
+  OWNER_INVALID: "Pemilik tujuan harus akun yang aktif.",
+  OWNER_UNCHANGED: "Pemilik tujuan sama dengan pemilik saat ini.",
+  TIMEZONE_INVALID: "Zona waktu tidak dikenal.",
+  NUMBER_INVALID: "Nilai harus berupa angka bulat.",
+  NUMBER_OUT_OF_RANGE: "Nilai di luar rentang yang diizinkan.",
+  SELF_ROLE_OR_STATUS_CHANGE: "Anda tidak dapat mengubah role atau status akun Anda sendiri.",
+  LAST_SUPERADMIN: "Harus tersisa minimal satu Superadmin aktif.",
+  ALREADY_DELETED: "Data sudah dihapus.",
+  NOT_DELETED: "Data tidak dalam status terhapus.",
+  EMAIL_TAKEN: "Email sudah dipakai akun lain.",
+  PASSWORD_WEAK: "Kata sandi minimal 10 karakter, berisi huruf dan angka.",
+};
+
+export class AppError extends Error {
+  constructor(
+    public readonly code: ErrorCode,
+    public readonly detail?: string,
+  ) {
+    super(code);
+    this.name = "AppError";
+  }
+  get status() {
+    return STATUS[this.code];
+  }
+  get userMessage() {
+    return (this.detail && FIELD_MESSAGES[this.detail]) || MESSAGES[this.code];
+  }
+}
+
+const DB_CODE_MAP: Record<string, ErrorCode> = {
+  UNAUTHENTICATED: "UNAUTHENTICATED",
+  FORBIDDEN: "FORBIDDEN",
+  ACCOUNT_INACTIVE: "ACCOUNT_INACTIVE",
+  INVALID_INPUT: "INVALID_INPUT",
+  INVALID_STATE: "INVALID_INPUT",
+  DUPLICATE_REFERRAL: "DUPLICATE_REFERRAL",
+  IDEMPOTENCY_CONFLICT: "IDEMPOTENCY_CONFLICT",
+  RATE_LIMIT_EXCEEDED: "RATE_LIMIT_EXCEEDED",
+  NOT_FOUND: "NOT_FOUND",
+  LAST_SUPERADMIN: "INVALID_INPUT",
+};
+
+/**
+ * Converts a PostgREST/Postgres error into an AppError. Raw SQL text never
+ * leaves the server: unknown errors become INTERNAL_SERVER_ERROR.
+ */
+export function fromDbError(error: { message?: string; details?: string | null; code?: string } | null): AppError {
+  const msg = error?.message ?? "";
+  const mapped = DB_CODE_MAP[msg];
+  if (mapped) {
+    const detail = msg === "LAST_SUPERADMIN" ? "LAST_SUPERADMIN" : (error?.details ?? undefined);
+    return new AppError(mapped, detail || undefined);
+  }
+  if (error?.code === "42501") return new AppError("FORBIDDEN");
+  if (error?.code === "23505") return new AppError("DUPLICATE_REFERRAL");
+  if (error?.code === "PGRST301" || error?.code === "PGRST302") return new AppError("UNAUTHENTICATED");
+  return new AppError("INTERNAL_SERVER_ERROR");
+}
+
+export function toAppError(e: unknown): AppError {
+  return e instanceof AppError ? e : new AppError("INTERNAL_SERVER_ERROR");
+}
