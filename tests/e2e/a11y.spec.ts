@@ -11,10 +11,12 @@ for (const path of PAGES) {
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 
-  test(`axe: ${path} has no violations (dark)`, async ({ browser }) => {
-    const ctx = await browser.newContext({ colorScheme: "dark" });
+  test(`axe: ${path} has no violations (tema krem)`, async ({ browser }) => {
+    const ctx = await browser.newContext();
+    await ctx.addInitScript(() => localStorage.setItem("theme", "cream"));
     const page = await ctx.newPage();
     await page.goto(path);
+    await expect(page.locator("html")).toHaveClass(/cream/);
     await page.waitForTimeout(1200);
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);

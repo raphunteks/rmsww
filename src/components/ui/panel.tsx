@@ -18,7 +18,7 @@ export function Panel({
   bodyClassName?: string;
 }) {
   return (
-    <section className={cn("rounded-2xl border border-border bg-surface shadow-[0_1px_0_rgba(22,32,44,0.04),0_12px_28px_-22px_rgba(22,32,44,0.22)] dark:shadow-none", className)}>
+    <section className={cn("rounded-2xl border border-border bg-surface shadow-[0_1px_0_rgba(22,32,44,0.04),0_12px_28px_-22px_rgba(22,32,44,0.22)]", className)}>
       {title ? (
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div>

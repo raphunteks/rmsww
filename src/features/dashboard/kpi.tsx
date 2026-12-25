@@ -167,7 +167,7 @@ export function Delta({ today, yesterday }: { today: number; yesterday: number }
 
 const TONES = {
   primary: "bg-primary-soft text-primary",
-  marker: "bg-marker-soft text-[#8a5a00] dark:text-marker",
+  marker: "bg-marker-soft text-[#8a5a00]",
   success: "bg-success-soft text-success",
   danger: "bg-danger-soft text-danger",
 } as const;
@@ -188,7 +188,7 @@ export function KpiCard({
   children?: React.ReactNode;
 }) {
   return (
-    <div data-reveal className="group relative flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-5 shadow-[0_1px_0_rgba(22,32,44,0.04),0_12px_28px_-20px_rgba(22,32,44,0.25)] transition-[transform,box-shadow] duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:shadow-[0_1px_0_rgba(22,32,44,0.04),0_18px_36px_-20px_rgba(22,32,44,0.35)] dark:shadow-none">
+    <div data-reveal className="group relative flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-5 shadow-[0_1px_0_rgba(22,32,44,0.04),0_12px_28px_-20px_rgba(22,32,44,0.25)] transition-[transform,box-shadow] duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:shadow-[0_1px_0_rgba(22,32,44,0.04),0_18px_36px_-20px_rgba(22,32,44,0.35)]">
       <div className="flex items-start justify-between gap-3">
         <dt className="text-sm text-muted">{label}</dt>
         <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-xl", TONES[tone])}>

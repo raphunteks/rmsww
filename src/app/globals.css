@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "@fontsource-variable/plus-jakarta-sans";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant cream (&:is(.cream *));
 
 /*
   RMS design tokens — "buku register".
@@ -34,28 +34,28 @@
   --radius: 0.5rem;
 }
 
-.dark {
-  --kertas: #0d131c;
-  --surface: #141c27;
-  --surface-2: #1a2431;
-  --tinta: #e6ebf2;
-  --tinta-muted: #9aa7b8;
-  --garis: #263345;
-  --garis-strong: #34445a;
-  --lontara: #7ea6e0;
-  --lontara-hover: #9bbbea;
-  --lontara-soft: #1b2a40;
-  --kunyit: #f0b93a;
-  --kunyit-soft: #2e2615;
-  --segel: #f2786b;
-  --segel-soft: #3a1c1a;
-  --daun: #5cc28c;
-  --daun-soft: #14301f;
-  --ring: #9bbbea;
-  /* validated (dark, surface #141c27) */
-  --chart-1: #4f8ae0;
-  --chart-2: #e5533f;
-  --chart-3: #6b7789;
+/* Tema krem terang: kertas hangat, tinta cokelat tua. Kontras teks ≥ 4.5:1; chart tervalidasi di #fffdf8. */
+.cream {
+  --kertas: #f5efe3;
+  --surface: #fffdf8;
+  --surface-2: #f8f2e6;
+  --tinta: #221d16;
+  --tinta-muted: #5c5346;
+  --garis: #e3d8c6;
+  --garis-strong: #c9baa2;
+  --lontara: #1d4e89;
+  --lontara-hover: #173f70;
+  --lontara-soft: #e8ebef;
+  --kunyit: #d4941a;
+  --kunyit-soft: #f6e6c2;
+  --segel: #b42318;
+  --segel-soft: #f7e1d9;
+  --daun: #1e6f45;
+  --daun-soft: #e4efe2;
+  --ring: #1d4e89;
+  --chart-1: #2a62b0;
+  --chart-2: #c8372a;
+  --chart-3: #8a94a3;
 }
 
 @theme inline {
@@ -88,6 +88,7 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
+    color-scheme: light;
   }
   body {
     background: var(--color-background);

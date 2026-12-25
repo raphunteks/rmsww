@@ -78,3 +78,46 @@ test.describe("landing page", () => {
     expect(overflow).toBe(false);
   });
 });
+
+test.describe("tema", () => {
+  test("bawaan terang, tombol beralih ke krem dan tersimpan", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveClass(/light/);
+    await page.getByRole("button", { name: "Gunakan tema krem" }).click();
+    await expect(page.locator("html")).toHaveClass(/cream/);
+    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(bg).toBe("rgb(245, 239, 227)");
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/cream/);
+    await page.getByRole("button", { name: "Gunakan tema terang" }).click();
+    await expect(page.locator("html")).toHaveClass(/light/);
+  });
+});
+
+test.describe("SEO halaman depan", () => {
+  test("indexable, canonical, OG, JSON-LD; panel tetap noindex", async ({ page, request }) => {
+    await page.goto("/");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index, follow/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /^https?:\/\/[^/]+\/?$/);
+    const html = await (await request.get("/")).text();
+    expect(html.match(/<meta property="og:image" /g)?.length).toBe(1);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+    expect(await page.locator("h1").count()).toBe(1);
+    const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
+    expect(ld["@graph"].map((n: { "@type": string }) => n["@type"])).toEqual(["WebSite", "SoftwareApplication", "FAQPage"]);
+    const title = await page.title();
+    expect(title.length).toBeLessThanOrEqual(60);
+
+    await page.goto("/login");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+
+    const robots = await (await request.get("/robots.txt")).text();
+    expect(robots).toContain("Disallow: /admin/");
+    expect(robots).toContain("Sitemap:");
+    const sitemap = await request.get("/sitemap.xml");
+    expect(sitemap.status()).toBe(200);
+    const og = await request.get("/opengraph-image");
+    expect(og.status()).toBe(200);
+    expect(og.headers()["content-type"]).toContain("image/png");
+  });
+});

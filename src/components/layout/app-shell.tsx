@@ -2,13 +2,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTheme } from "next-themes";
 import { Dialog as D } from "radix-ui";
 import {
-  BarChart3, ClipboardList, FileText, Gauge, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen,
-  PenLine, ScrollText, Settings, Sun, User, Users, X,
+  BarChart3, ClipboardList, FileText, Gauge, LogOut, Menu, PanelLeftClose, PanelLeftOpen,
+  PenLine, ScrollText, Settings, User, Users, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Dropdown, DropdownContent, DropdownItem, DropdownLabel, DropdownSeparator, DropdownTrigger } from "@/components/ui/dropdown";
 import { NAV, activeHref, type IconName } from "./nav";
@@ -30,7 +30,7 @@ const ICONS: Record<IconName, React.ComponentType<{ className?: string }>> = {
 function Brand({ compact }: { compact?: boolean }) {
   return (
     <div className="flex h-16 items-center gap-2.5 px-4">
-      <span aria-hidden className="relative grid size-9 shrink-0 place-items-center rounded-md bg-primary text-base font-extrabold text-white dark:text-[#0d131c]">
+      <span aria-hidden className="relative grid size-9 shrink-0 place-items-center rounded-md bg-primary text-base font-extrabold text-white">
         R<span className="absolute right-1.5 bottom-1.5 h-1 w-2 rounded-full bg-marker" />
       </span>
       {!compact && (
@@ -94,22 +94,6 @@ function DeviceClock({ tz }: { tz: string }) {
     <p className="hidden text-sm text-muted tnum md:block" aria-live="off">
       {now ?? "\u00a0"} <span className="font-semibold text-foreground">{label}</span>
     </p>
-  );
-}
-
-function ThemeToggle() {
-  const { resolvedTheme, setTheme } = useTheme();
-  // true on the client, false during SSR — avoids a hydration mismatch without setState-in-effect.
-  const mounted = React.useSyncExternalStore(
-    () => () => undefined,
-    () => true,
-    () => false,
-  );
-  const dark = mounted && resolvedTheme === "dark";
-  return (
-    <Button variant="ghost" size="icon" aria-label={dark ? "Gunakan tema terang" : "Gunakan tema gelap"} onClick={() => setTheme(dark ? "light" : "dark")}>
-      {dark ? <Sun /> : <Moon />}
-    </Button>
   );
 }
 

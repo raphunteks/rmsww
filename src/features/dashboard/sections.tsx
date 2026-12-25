@@ -33,7 +33,7 @@ async function Band({ access, tz, staffId, admin }: Ctx & { admin: boolean }) {
         {/* Tile utama: hari ini */}
         <div
           data-reveal
-          className="relative overflow-hidden rounded-2xl border border-border bg-surface p-6 sm:col-span-2 xl:row-span-2 shadow-[0_1px_0_rgba(22,32,44,0.04),0_18px_40px_-24px_rgba(29,78,137,0.35)] dark:shadow-none"
+          className="relative overflow-hidden rounded-2xl border border-border bg-surface p-6 sm:col-span-2 xl:row-span-2 shadow-[0_1px_0_rgba(22,32,44,0.04),0_18px_40px_-24px_rgba(29,78,137,0.35)]"
         >
           <div aria-hidden className="kpi-dots pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(120%_80%_at_100%_0%,black,transparent_60%)]" />
           <span aria-hidden className="absolute top-0 left-6 h-[3px] w-10 rounded-b bg-marker" />

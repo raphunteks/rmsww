@@ -5,7 +5,7 @@ import { SplitHeading } from "@/components/motion/split-heading";
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative hidden overflow-hidden bg-primary px-12 py-14 text-white lg:flex lg:flex-col lg:justify-between dark:bg-[#10233f]">
+      <aside className="relative hidden overflow-hidden bg-primary px-12 py-14 text-white lg:flex lg:flex-col lg:justify-between">
         {/* Ruled lines of a register book (static fallback layer) */}
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_43px,rgba(255,255,255,0.06)_43px,rgba(255,255,255,0.06)_44px)]" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 left-6 w-px bg-marker/60" />
@@ -28,7 +28,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="flex items-center justify-center px-5 py-12 sm:px-10">
         <div className="w-full max-w-[400px]">
           <Link href="/" className="mb-10 flex min-h-11 items-center gap-2.5 lg:hidden">
-            <span aria-hidden className="relative grid size-9 place-items-center rounded-md bg-primary font-extrabold text-white dark:text-[#0d131c]">
+            <span aria-hidden className="relative grid size-9 place-items-center rounded-md bg-primary font-extrabold text-white">
               R<span className="absolute right-1.5 bottom-1.5 h-1 w-2 rounded-full bg-marker" />
             </span>
             <span className="font-bold">Register Referral</span>
