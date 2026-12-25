@@ -1,6 +1,6 @@
 import type { Role } from "@/lib/auth/session";
 
-export type IconName = "dashboard" | "input" | "members" | "staff" | "performance" | "reports" | "audit" | "settings" | "techstack" | "profile";
+export type IconName = "dashboard" | "input" | "members" | "staff" | "performance" | "reports" | "audit" | "settings" | "techstack" | "backup" | "profile";
 export interface NavItem {
   href: string;
   label: string;
@@ -50,6 +50,7 @@ export const NAV: Record<Role, NavGroup[]> = {
       label: "Sistem",
       items: [
         { href: "/admin/audit-logs", label: "Log Audit", icon: "audit" },
+        { href: "/admin/backup", label: "Backup", icon: "backup" },
         { href: "/admin/tech-stack", label: "Tech Stack", icon: "techstack" },
         { href: "/admin/settings", label: "Pengaturan", icon: "settings" },
         { href: "/admin/profile", label: "Profil", icon: "profile" },

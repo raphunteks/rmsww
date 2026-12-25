@@ -13,7 +13,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  serverExternalPackages: ["exceljs"],
+  serverExternalPackages: ["exceljs", "nodemailer"],
   experimental: {
     optimizePackageImports: ["lucide-react", "recharts", "date-fns", "motion"],
   },

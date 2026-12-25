@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PREFIXES = ["/login", "/reset-password", "/auth", "/api/health", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/twitter-image", "/manifest.webmanifest"];
+const PUBLIC_PREFIXES = ["/login", "/reset-password", "/auth", "/api/health", "/api/cron", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/twitter-image", "/manifest.webmanifest"];
 const SESSION_COOKIE = "rms_session";
 
 /**
