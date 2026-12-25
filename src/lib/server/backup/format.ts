@@ -22,7 +22,9 @@ const VERSION = 1;
 export const MAX_SNAPSHOT_BYTES = 64 * 1024 * 1024;
 
 const iso = z.string().min(10).max(40);
-const nullableStr = z.string().max(400).nullable();
+const nullableStr = z.string().max(400).nullish().transform((v) => v ?? null);
+const nullableIso = iso.nullish().transform((v) => v ?? null);
+const nullableUnknown = z.unknown().nullish().transform((v) => v ?? null);
 
 export const userSchema = z.object({
   id: z.string().min(1).max(64),
@@ -48,7 +50,7 @@ export const referralSchema = z.object({
   ownerId: z.string().min(1).max(64),
   createdAt: iso,
   updatedAt: iso,
-  deletedAt: iso.nullable(),
+  deletedAt: nullableIso,
   deletedBy: nullableStr,
 });
 
@@ -71,9 +73,9 @@ export const auditSchema = z.object({
   action: z.string().max(120),
   entityType: z.string().max(120),
   entityId: nullableStr,
-  oldValues: z.unknown().nullable(),
-  newValues: z.unknown().nullable(),
-  metadata: z.unknown(),
+  oldValues: nullableUnknown,
+  newValues: nullableUnknown,
+  metadata: z.unknown().optional().transform((v) => v ?? {}),
   createdAt: iso,
 });
 

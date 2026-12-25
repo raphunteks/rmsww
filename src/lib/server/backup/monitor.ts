@@ -102,23 +102,28 @@ ${opts.note ? `<p>${escapeHtml(opts.note)}</p>` : ""}
     });
     const now = new Date().toISOString();
     await redis.hset(metaKey(), { lastSentAt: now, lastReason: opts.reason, lastError: "", lastErrorAt: "" });
-    await writeAudit({
-      actorId: opts.actorId ?? null,
-      action: "backup.sent",
-      entityType: "backup",
-      entityId: null,
-      metadata: {
-        reason: opts.reason,
-        recipients: result.recipients,
-        file: base,
-        encrypted,
-        counts: { users: snap.users.length, referrals: snap.referrals.length, attempts: snap.attempts.length, audit: snap.audit.length },
-        ...(opts.metrics ? { usage: opts.metrics.map((m) => ({ metric: m.key, percent: m.percent })) } : {}),
-      },
-    });
+    try {
+      await writeAudit({
+        actorId: opts.actorId ?? null,
+        action: "backup.sent",
+        entityType: "backup",
+        entityId: null,
+        metadata: {
+          reason: opts.reason,
+          recipients: result.recipients,
+          file: base,
+          encrypted,
+          counts: { users: snap.users.length, referrals: snap.referrals.length, attempts: snap.attempts.length, audit: snap.audit.length },
+          ...(opts.metrics ? { usage: opts.metrics.map((m) => ({ metric: m.key, percent: m.percent })) } : {}),
+        },
+      });
+    } catch (auditErr) {
+      console.error("[rms] backup audit write failed", auditErr instanceof Error ? auditErr.message : typeof auditErr);
+    }
     return { ...result, file: base, sentAt: now };
   } catch (e) {
     const message = e instanceof Error ? e.message.slice(0, 300) : "UNKNOWN";
+    console.error("[rms] sendBackup failed:", message);
     await redis.hset(metaKey(), { lastError: message, lastErrorAt: new Date().toISOString() }).catch(() => undefined);
     throw e;
   }

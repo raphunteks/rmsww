@@ -12,7 +12,7 @@ import { getUsage } from "@/lib/server/backup/usage";
 export async function sendBackupNowAction(): Promise<ActionResult<{ recipients: number; file: string; sentAt: string }>> {
   return run(async () => {
     const { access } = await authorize("superadmin");
-    await limit(`backup-send:${access.userId}`, 3, 600);
+    await limit(`backup-send:${access.userId}`, 10, 600);
     if (!backupConfig.mailReady) throw new AppError("INVALID_INPUT", "MAIL_NOT_CONFIGURED");
     const usage = await getUsage();
     try {

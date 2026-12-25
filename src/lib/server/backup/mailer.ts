@@ -31,7 +31,16 @@ export async function sendMail(input: { subject: string; text: string; html: str
       html: input.html,
       attachments: input.attachments,
     });
-    return { messageId: String(info.messageId ?? ""), accepted: (info.accepted ?? []).length, recipients: to.length };
+    const accepted = info.accepted ?? [];
+    if (accepted.length === 0) {
+      console.error("[rms] smtp rejected all recipients", { rejected: info.rejected });
+      throw new Error("SMTP_REJECTED_ALL");
+    }
+    return { messageId: String(info.messageId ?? ""), accepted: accepted.length, recipients: to.length };
+  } catch (e) {
+    const err = e as { code?: string; responseCode?: number; command?: string; message?: string };
+    console.error("[rms] smtp send failed", { code: err.code, responseCode: err.responseCode, command: err.command, message: err.message });
+    throw e;
   } finally {
     transporter.close();
   }

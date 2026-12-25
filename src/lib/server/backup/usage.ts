@@ -28,7 +28,7 @@ async function getJson<T>(url: string, auth: string): Promise<T> {
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
-  if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "AUTH" : `HTTP_${res.status}`);
+  if (!res.ok) throw new Error(res.status === 401 ? "AUTH_401" : res.status === 403 ? "AUTH_403" : `HTTP_${res.status}`);
   return (await res.json()) as T;
 }
 
@@ -70,15 +70,17 @@ export async function getUsage(opts: { fresh?: boolean } = {}): Promise<UsageRes
         status: "error",
         fetchedAt,
         message:
-          code === "AUTH"
-            ? "Upstash menolak kredensial. Periksa UPSTASH_MGMT_EMAIL dan UPSTASH_MGMT_API_KEY."
-            : code.startsWith("HTTP_404")
-              ? "Database tidak ditemukan. Periksa UPSTASH_DATABASE_ID."
-              : "Data pemakaian Upstash belum bisa diambil. Coba lagi sebentar.",
+          code === "AUTH_401"
+            ? "Upstash menolak kredensial (401). Periksa UPSTASH_MGMT_EMAIL dan UPSTASH_MGMT_API_KEY (bukan REST token database)."
+            : code === "AUTH_403"
+              ? "Upstash menolak akses database ini (403). Periksa UPSTASH_DATABASE_ID dan hak akses akun."
+              : code.startsWith("HTTP_404")
+                ? "Database tidak ditemukan. Periksa UPSTASH_DATABASE_ID."
+                : "Data pemakaian Upstash belum bisa diambil. Coba lagi sebentar.",
       };
     }
   }
-  cache = { at: Date.now(), value };
+  if (value.status === "ok") cache = { at: Date.now(), value };
   return value;
 }
 

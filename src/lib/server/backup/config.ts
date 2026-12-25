@@ -7,7 +7,7 @@ import "server-only";
  */
 
 function read(name: string): string | undefined {
-  const v = process.env[name]?.trim();
+  const v = unquote(process.env[name]?.trim());
   return v ? v : undefined;
 }
 
