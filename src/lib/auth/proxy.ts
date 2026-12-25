@@ -33,7 +33,7 @@ export async function updateSession(request: NextRequest) {
   requestHeaders.set("Content-Security-Policy", csp);
 
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+  const isPublic = path === "/" || PUBLIC_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
   const hasSessionCookie = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 
   if (!hasSessionCookie && !isPublic) {

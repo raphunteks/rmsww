@@ -13,3 +13,4 @@ playwright-report
 .pgdata
 .vercel
 .DS_Store
+Claude outputs/

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { RegisterSheets } from "@/components/motion/register-sheets";
 import { SplitHeading } from "@/components/motion/split-heading";
 
@@ -11,10 +12,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div aria-hidden className="absolute top-[7%] right-[-6%] h-[31%] w-[64%]">
           <RegisterSheets />
         </div>
-        <div className="relative flex items-center gap-3">
+        <Link href="/" className="relative flex min-h-11 items-center gap-3 self-start rounded-md">
           <span aria-hidden className="grid size-10 place-items-center rounded-md bg-white/10 text-lg font-extrabold">R</span>
           <span className="text-lg font-bold">Register Referral</span>
-        </div>
+        </Link>
         <div className="relative max-w-sm">
           <SplitHeading className="text-[2.15rem] leading-[1.15] font-bold">
             Satu pasangan UserID dan Referral, satu catatan.
@@ -26,12 +27,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </aside>
       <div className="flex items-center justify-center px-5 py-12 sm:px-10">
         <div className="w-full max-w-[400px]">
-          <div className="mb-10 flex items-center gap-2.5 lg:hidden">
+          <Link href="/" className="mb-10 flex min-h-11 items-center gap-2.5 lg:hidden">
             <span aria-hidden className="relative grid size-9 place-items-center rounded-md bg-primary font-extrabold text-white dark:text-[#0d131c]">
               R<span className="absolute right-1.5 bottom-1.5 h-1 w-2 rounded-full bg-marker" />
             </span>
             <span className="font-bold">Register Referral</span>
-          </div>
+          </Link>
           {children}
         </div>
       </div>

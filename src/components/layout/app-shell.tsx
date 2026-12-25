@@ -130,6 +130,7 @@ export function AppShell({
 }) {
   const [collapsed, setCollapsed] = React.useState(initialCollapsed);
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const signoutRef = React.useRef<HTMLFormElement>(null);
   const base = role === "superadmin" ? "/admin" : "/staff";
 
   const toggle = () => {
@@ -211,15 +212,14 @@ export function AppShell({
                   </Link>
                 </DropdownItem>
                 <DropdownSeparator />
-                <form action="/auth/signout" method="post">
-                  <DropdownItem asChild tone="danger">
-                    <button type="submit" className="w-full">
-                      <LogOut /> Keluar
-                    </button>
-                  </DropdownItem>
-                </form>
+                {/* Form logout berada di luar menu: menu Radix melepas isinya dari DOM saat ditutup,
+                    sehingga form di dalamnya batal terkirim. */}
+                <DropdownItem tone="danger" onSelect={() => signoutRef.current?.requestSubmit()}>
+                  <LogOut /> Keluar
+                </DropdownItem>
               </DropdownContent>
             </Dropdown>
+            <form ref={signoutRef} action="/auth/signout" method="post" className="hidden" aria-hidden />
           </div>
         </header>
         <main id="konten" className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 sm:px-6 lg:py-8">

@@ -35,7 +35,7 @@ test.describe("public surface (no session)", () => {
     // Unknown routes are not public: an anonymous visitor lands on sign-in.
     await page.goto("/signup");
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByRole("link", { name: /daftar|sign up|register/i })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^(daftar|sign ?up|register|buat akun)$/i })).toHaveCount(0);
   });
 
   test("tap targets on the login form are at least 44px tall", async ({ page }) => {
@@ -64,5 +64,17 @@ test.describe("device time zone", () => {
     const cookie = (await context.cookies()).find((c) => c.name === "rms_tz")!;
     expect(cookie.sameSite).toBe("Lax");
     expect(cookie.httpOnly).toBe(false);
+  });
+});
+
+test.describe("landing page", () => {
+  test("/ is a public landing page, not a redirect", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Setiap referral tercatat sekali");
+    await expect(page.getByRole("link", { name: "Masuk ke panel" }).first()).toHaveAttribute("href", "/login");
+    await expect(page.getByRole("link", { name: /^(daftar|sign ?up|register|buat akun)$/i })).toHaveCount(0);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow).toBe(false);
   });
 });

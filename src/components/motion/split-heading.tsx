@@ -3,7 +3,15 @@ import { useRef } from "react";
 import { gsap, useGSAP, SplitText, prefersReducedMotion } from "@/lib/motion/gsap";
 
 /** Line-masked headline reveal (SplitText, screen-reader safe via aria:"auto"). */
-export function SplitHeading({ children, className }: { children: React.ReactNode; className?: string }) {
+export function SplitHeading({
+  children,
+  className,
+  as: Tag = "p",
+}: {
+  children: React.ReactNode;
+  className?: string;
+  as?: "p" | "h1" | "h2";
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   useGSAP(
     () => {
@@ -21,11 +29,11 @@ export function SplitHeading({ children, className }: { children: React.ReactNod
     { scope: ref },
   );
   return (
-    <p className={className}>
+    <Tag className={className}>
       <span className="sr-only">{children}</span>
       <span ref={ref} aria-hidden="true" className="block">
         {children}
       </span>
-    </p>
+    </Tag>
   );
 }
