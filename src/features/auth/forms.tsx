@@ -49,8 +49,17 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
     <form action={action} className="grid gap-5" noValidate>
       <Alert state={state} />
       <input type="hidden" name="next" value={next ?? ""} />
-      <Field label="Email" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="username" required inputMode="email" autoFocus />
+      <Field label="Email atau UserID" htmlFor="identifier">
+        <Input
+          id="identifier"
+          name="identifier"
+          type="text"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          autoFocus
+        />
       </Field>
       <Field label="Kata sandi" htmlFor="password">
         <PasswordInput id="password" name="password" autoComplete="current-password" required />

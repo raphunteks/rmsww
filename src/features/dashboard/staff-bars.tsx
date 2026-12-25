@@ -14,7 +14,7 @@ export function StaffBars({ rows, limit = 8 }: { rows: StaffPerformance[]; limit
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="truncate font-medium">
               {r.fullName || r.email}
-              {!r.isActive && <span className="text-muted"> (nonaktif)</span>}
+              {!r.isActive && !r.deleted && <span className="text-muted"> (nonaktif)</span>}
             </span>
             <span className="shrink-0 text-muted tnum">
               <span className="font-semibold text-foreground">{nf.format(r.accepted)}</span> diterima · {nf.format(r.duplicate)} duplikat

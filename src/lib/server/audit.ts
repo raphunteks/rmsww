@@ -1,6 +1,6 @@
 import "server-only";
 import { getRedis, rk } from "@/lib/redis/client";
-import { getUserById, getUsersMap, parseJson, type AuditRecord } from "@/lib/redis/store";
+import { DELETED_ACCOUNT_LABEL, getUserById, getUsersMap, parseJson, type AuditRecord } from "@/lib/redis/store";
 import type { Access } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
 import type { Json } from "@/types/json";
@@ -31,7 +31,8 @@ export async function listAudit(
   const allIds = await redis.zrange<string[]>(rk("audit:ids"), maxScore, "-inf", { byScore: true, rev: true });
 
   const matched: AuditRecord[] = [];
-  const actionPrefix = f.action?.replace(/[%_\\]/g, "") || undefined;
+  // Plain prefix match (no LIKE semantics): "_" is a legitimate character in action names.
+  const actionPrefix = f.action?.trim().slice(0, 64) || undefined;
   const actorOrEntity = f.actorOrEntity && /^[0-9a-f-]{36}$/i.test(f.actorOrEntity) ? f.actorOrEntity : undefined;
 
   for (let i = 0; i < allIds.length && matched.length < f.pageSize + 1; i += 100) {
@@ -55,7 +56,7 @@ export async function listAudit(
   const rows: AuditRow[] = page.map((r) => ({
     id: r.id,
     actorId: r.actorId,
-    actorName: r.actorId ? (users.get(r.actorId)?.fullName ?? null) : null,
+    actorName: r.actorId ? (users.get(r.actorId)?.fullName ?? DELETED_ACCOUNT_LABEL) : null,
     action: r.action,
     entityType: r.entityType,
     entityId: r.entityId,

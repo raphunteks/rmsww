@@ -19,7 +19,7 @@ test.describe("public surface (no session)", () => {
   test("login page is accessible: labels, one h1, skip-free form, no horizontal overflow", async ({ page }) => {
     await page.goto("/login");
     await expect(page.getByRole("heading", { level: 1, name: "Masuk ke RMS" })).toBeVisible();
-    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByLabel("Email atau UserID")).toBeVisible();
     await expect(page.getByLabel("Kata sandi", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Masuk" })).toBeVisible();
     expect(await page.locator("h1").count()).toBe(1);
@@ -101,7 +101,7 @@ test.describe("SEO halaman depan", () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /^https?:\/\/[^/]+\/?$/);
     const html = await (await request.get("/")).text();
     expect(html.match(/<meta property="og:image" /g)?.length).toBe(1);
-    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image"/>');
     expect(await page.locator("h1").count()).toBe(1);
     const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
     expect(ld["@graph"].map((n: { "@type": string }) => n["@type"])).toEqual(["WebSite", "SoftwareApplication", "FAQPage"]);

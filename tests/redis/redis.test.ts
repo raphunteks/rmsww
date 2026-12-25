@@ -41,6 +41,7 @@ describe.skipIf(!hasRedis)("Upstash Redis real integration tests", () => {
 
     await createUserAtomic({
       id: adminId,
+      username: "admin",
       email: "admin@test.local",
       fullName: "Admin Uji",
       role: "superadmin",
@@ -51,6 +52,7 @@ describe.skipIf(!hasRedis)("Upstash Redis real integration tests", () => {
     });
     await createUserAtomic({
       id: s1Id,
+      username: "staff1",
       email: "staff1@test.local",
       fullName: "Staff Satu",
       role: "staff",
@@ -61,6 +63,7 @@ describe.skipIf(!hasRedis)("Upstash Redis real integration tests", () => {
     });
     await createUserAtomic({
       id: s2Id,
+      username: "staff2",
       email: "staff2@test.local",
       fullName: "Staff Dua",
       role: "staff",
@@ -222,11 +225,11 @@ describe.skipIf(!hasRedis)("Upstash Redis real integration tests", () => {
 
     // Cannot deactivate last active superadmin
     await expect(
-      updateStaff(adminAccess, adminAccess.userId, { fullName: "Admin Uji", role: "superadmin", isActive: false }),
+      updateStaff(adminAccess, adminAccess.userId, { fullName: "Admin Uji", username: "admin", email: "admin@test.local", role: "superadmin", isActive: false }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
 
     // Deactivating staff2 blocks subsequent operations immediately
-    await updateStaff(adminAccess, staff2Access.userId, { fullName: "Staff Dua", role: "staff", isActive: false });
+    await updateStaff(adminAccess, staff2Access.userId, { fullName: "Staff Dua", username: "staff2", email: "staff2@test.local", role: "staff", isActive: false });
     await expect(listMembers(staff2Access, { pageSize: 10 })).rejects.toMatchObject({ code: "ACCOUNT_INACTIVE" });
   });
 });

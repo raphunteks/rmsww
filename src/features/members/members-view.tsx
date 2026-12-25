@@ -35,8 +35,8 @@ export async function MembersView({
     listMembers(access, { ...filters, ownerId: admin ? filters.ownerId : undefined, cursor, pageSize }),
     admin ? listStaff(access) : Promise.resolve([]),
   ]);
-  const owners = staff.filter((s) => s.isActive).map((s) => ({ id: s.id, name: s.fullName || s.email }));
-  const ownerFilter = staff.map((s) => ({ id: s.id, name: `${s.fullName || s.email}${s.isActive ? "" : " (nonaktif)"}` }));
+  const owners = staff.filter((s) => s.isActive).map((s) => ({ id: s.id, name: s.fullName || s.username || s.email || "" }));
+  const ownerFilter = staff.map((s) => ({ id: s.id, name: `${s.fullName || s.username || s.email || ""}${s.isActive ? "" : " (nonaktif)"}` }));
 
   const keep = new URLSearchParams();
   for (const k of ["q", "status", "from", "to", "owner"]) {

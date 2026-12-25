@@ -35,7 +35,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <PageHeader title="Laporan" description={`${p.label}: ${formatDay(p.from)} – ${formatDay(p.to)} (${tzLabel(tz)}).`} />
       <div className="grid gap-6">
         <Panel bodyClassName="p-4 sm:p-5">
-          <PeriodPicker period={p.key} from={p.from} to={p.to} staff={staffId} staffOptions={staff.map((s) => ({ id: s.id, name: s.fullName || s.email }))} />
+          <PeriodPicker period={p.key} from={p.from} to={p.to} staff={staffId} staffOptions={staff.map((s) => ({ id: s.id, name: s.fullName || s.username || s.email || "" }))} />
         </Panel>
         <LedgerBand
           items={[

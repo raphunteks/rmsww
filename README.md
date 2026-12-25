@@ -9,6 +9,8 @@ Panel Staff/Superadmin untuk mencatat data member referral. Next.js 16 (App Rout
 - **Nomor HP** disimpan sebagai string (`^\+?[0-9]{6,15}$`), angka 0 di depan tetap utuh, boleh berulang, tidak ikut keunikan.
 - `created_by` ("Diinput oleh") tidak bisa diubah; `owner_id` menentukan akses dan bisa dipindahkan Superadmin.
 - Akun nonaktif langsung dicabut seluruh sesinya dan kehilangan akses di setiap request.
+- Staff masuk dengan **UserID atau email**. UserID wajib saat membuat staff (3–32 karakter: huruf kecil, angka, titik, garis bawah, strip); email opsional.
+- Kelola Staff: kolom **Aksi** (ubah data, atur kata sandi, tautan reset, aktif/nonaktif, detail, hapus) dan **hapus massal** dengan centang. Data member milik staff yang dihapus dipindahkan ke akun aktif pilihan Superadmin; pasangan UserID + Referral tetap tercadang, riwayat audit tetap utuh.
 
 ## Zona waktu
 
@@ -23,7 +25,7 @@ Panel Staff/Superadmin untuk mencatat data member referral. Next.js 16 (App Rout
 ```bash
 npm ci
 cp .env.example .env.local   # isi KV_REST_API_URL & KV_REST_API_TOKEN dari Upstash
-npm run bootstrap:superadmin -- --email admin@rmsmember.id --name "Superadmin RMS"
+npm run bootstrap:superadmin -- --email admin@rmsmember.id --username admin --name "Superadmin RMS"
 npm run dev                  # http://localhost:3000
 ```
 

@@ -38,10 +38,17 @@ export default async function StaffDetailPage({ params }: { params: Promise<{ id
         <ChevronLeft className="size-4" /> Semua staff
       </Link>
       <PageHeader
-        title={staff.fullName || staff.email}
+        title={staff.fullName || staff.username || staff.email || "(tanpa nama)"}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            {staff.email}
+            {staff.username ? (
+              <span>
+                UserID <span className="font-semibold text-foreground">{staff.username}</span>
+              </span>
+            ) : (
+              <span>Belum ada UserID</span>
+            )}
+            {staff.email ? <span>· {staff.email}</span> : null}
             {staff.role === "superadmin" ? <Badge tone="primary">Superadmin</Badge> : <Badge>Staff</Badge>}
             {staff.isActive ? <Badge tone="success">Aktif</Badge> : <Badge tone="danger">Nonaktif</Badge>}
           </span>
@@ -59,7 +66,7 @@ export default async function StaffDetailPage({ params }: { params: Promise<{ id
         />
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
           <Panel title="Akun">
-            <EditStaffForm staff={staff} isSelf={staff.id === access.userId} />
+            <EditStaffForm staff={{ id: staff.id, fullName: staff.fullName, username: staff.username ?? null, email: staff.email ?? null, role: staff.role, isActive: staff.isActive }} isSelf={staff.id === access.userId} />
           </Panel>
           <Panel title="Tren 30 hari" description={`Percobaan pengiriman per hari (${tzLabel(tz)})`}>
             <LazyTrendChart data={trend} />

@@ -2,11 +2,13 @@
 /**
  * One-time, safe-to-retry bootstrap of the FIRST Superadmin directly in Upstash Redis.
  *
- *   node scripts/bootstrap-superadmin.mjs --email admin@perusahaan.id --name "Superadmin RMS"
+ *   node scripts/bootstrap-superadmin.mjs --email admin@perusahaan.id --name "Superadmin RMS" [--username admin]
  *
  * - Reads KV_REST_API_URL (or UPSTASH_REDIS_REST_URL) and KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_TOKEN)
  *   from environment or .env.local / .env.
  * - Password: BOOTSTRAP_PASSWORD env var, otherwise prompted without echo.
+ * - --username (login UserID, 3–32 chars a-z 0-9 . _ -) is optional; default is derived from the
+ *   email local part (invalid characters removed), falling back to "superadmin".
  * - Refuses to create a duplicate active Superadmin (idempotent if the same email is already Superadmin).
  */
 import { Redis } from "@upstash/redis";
@@ -30,6 +32,14 @@ const args = Object.fromEntries(
 
 const email = (args.email ?? process.env.BOOTSTRAP_EMAIL ?? "").trim().toLowerCase();
 const name = (args.name ?? process.env.BOOTSTRAP_NAME ?? "Superadmin RMS").trim();
+const USERNAME_RE = /^[a-z0-9._-]{3,32}$/;
+function usernameFromEmail(value) {
+  const local = (value.split("@")[0] ?? "").toLowerCase().replace(/[^a-z0-9._-]+/g, "").slice(0, 32);
+  return USERNAME_RE.test(local) ? local : "superadmin";
+}
+const username = String(args.username ?? process.env.BOOTSTRAP_USERNAME ?? usernameFromEmail(email))
+  .trim()
+  .toLowerCase();
 const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const prefix = process.env.RMS_REDIS_PREFIX || "rms:";
@@ -42,6 +52,7 @@ function fail(msg) {
 
 if (!url || !token) fail("KV_REST_API_URL dan KV_REST_API_TOKEN wajib di-set.");
 if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail("Gunakan --email <alamat email yang valid>.");
+if (!USERNAME_RE.test(username)) fail("Gunakan --username <3–32 karakter: huruf kecil, angka, titik, garis bawah, atau strip>.");
 if (!name || name.length > 120) fail('Gunakan --name "Nama Lengkap" (maks. 120 karakter).');
 
 function promptHidden(q) {
@@ -114,6 +125,7 @@ const now = new Date().toISOString();
 const id = randomUUID();
 const user = {
   id,
+  username,
   email,
   fullName: name,
   role: "superadmin",
@@ -123,25 +135,27 @@ const user = {
   updatedAt: now,
 };
 
+// Same semantics as createUserAtomic in src/lib/redis/store.ts (username + email uniqueness).
 const CREATE_USER_LUA = `
-if redis.call('EXISTS', KEYS[1]) == 1 then
-  return 0
-end
+if redis.call('EXISTS', KEYS[1]) == 1 then return -1 end
+if redis.call('EXISTS', KEYS[2]) == 1 then return -2 end
 redis.call('SET', KEYS[1], ARGV[1])
-redis.call('SET', KEYS[2], ARGV[2])
-redis.call('SADD', KEYS[3], ARGV[1])
+redis.call('SET', KEYS[2], ARGV[1])
+redis.call('SET', KEYS[3], ARGV[2])
+redis.call('SADD', KEYS[4], ARGV[1])
 return 1
 `;
 
-const created = await redis.eval(
-  CREATE_USER_LUA,
-  [rk(`user_email:${email}`), rk(`user:${id}`), rk("users")],
-  [id, JSON.stringify(user)],
+const created = Number(
+  await redis.eval(
+    CREATE_USER_LUA,
+    [rk(`user_username:${username}`), rk(`user_email:${email}`), rk(`user:${id}`), rk("users")],
+    [id, JSON.stringify(user)],
+  ),
 );
 
-if (Number(created) !== 1) {
-  fail(`Email ${email} sudah terdaftar.`);
-}
+if (created === -1) fail(`UserID ${username} sudah terdaftar. Gunakan --username lain.`);
+if (created !== 1) fail(`Email ${email} sudah terdaftar.`);
 
 const WRITE_AUDIT_LUA = `
 local id = redis.call('INCR', KEYS[1])
@@ -170,4 +184,4 @@ await redis.eval(
   ],
 );
 
-console.log(`✓ Superadmin pertama berhasil dibuat di Upstash Redis. Masuk dengan ${email}.`);
+console.log(`✓ Superadmin pertama berhasil dibuat di Upstash Redis. Masuk dengan ${email} atau UserID ${username}.`);
