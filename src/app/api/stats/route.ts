@@ -5,10 +5,10 @@ import { getDashboardStats } from "@/lib/server/stats";
 
 export async function GET(req: NextRequest) {
   try {
-    const { access, supabase } = await authorize();
+    const { access } = await authorize();
     const staff = req.nextUrl.searchParams.get("staff");
     const scope = access.role === "superadmin" ? (staff && uuidRe.test(staff) ? staff : undefined) : access.userId;
-    return json(await getDashboardStats(supabase, scope));
+    return json(await getDashboardStats(access, scope));
   } catch (e) {
     return errorResponse(e);
   }

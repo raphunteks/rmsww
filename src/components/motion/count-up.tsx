@@ -30,8 +30,11 @@ export function CountUp({ value, className }: { value: number; className?: strin
     { dependencies: [value], scope: ref },
   );
   return (
-    <span ref={ref} className={className} aria-label={fmt.format(value)}>
-      {fmt.format(value)}
+    <span className={className}>
+      <span className="sr-only">{fmt.format(value)}</span>
+      <span ref={ref} aria-hidden="true">
+        {fmt.format(value)}
+      </span>
     </span>
   );
 }

@@ -16,14 +16,14 @@ import { uuidRe } from "@/lib/server/http";
 export const metadata: Metadata = { title: "Laporan" };
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ period?: string; from?: string; to?: string; staff?: string }> }) {
-  const { supabase } = await requirePage("superadmin");
-  const [settings, sp] = await Promise.all([getSettings(supabase), searchParams]);
+  const { access } = await requirePage("superadmin");
+  const [settings, sp] = await Promise.all([getSettings(), searchParams]);
   const p = resolvePeriod(sp, settings.timezone);
   const staffId = sp.staff && uuidRe.test(sp.staff) ? sp.staff : undefined;
   const [trend, perf, staff] = await Promise.all([
-    getTrend(supabase, p.from, p.to, staffId),
-    getStaffPerformance(supabase, p.from, p.to),
-    listStaff(supabase),
+    getTrend(access, p.from, p.to, staffId),
+    getStaffPerformance(access, p.from, p.to),
+    listStaff(access),
   ]);
   const totals = trend.reduce((a, t) => ({ accepted: a.accepted + t.accepted, duplicate: a.duplicate + t.duplicate, invalid: a.invalid + t.invalid }), { accepted: 0, duplicate: 0, invalid: 0 });
   const qs = new URLSearchParams({ from: p.from, to: p.to, ...(staffId ? { staff: staffId } : {}) });

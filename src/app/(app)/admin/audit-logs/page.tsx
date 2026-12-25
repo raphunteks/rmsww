@@ -23,11 +23,11 @@ const GROUPS = [
 ] as const;
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ action?: string; before?: string }> }) {
-  const { supabase } = await requirePage("superadmin");
-  const [settings, sp] = await Promise.all([getSettings(supabase), searchParams]);
+  const { access } = await requirePage("superadmin");
+  const [settings, sp] = await Promise.all([getSettings(), searchParams]);
   const action = GROUPS.some(([v]) => v === sp.action) ? sp.action : undefined;
   const before = sp.before && /^\d+$/.test(sp.before) ? Number(sp.before) : undefined;
-  const { rows, nextBefore } = await listAudit(supabase, { action, before, pageSize: settings.pageSize });
+  const { rows, nextBefore } = await listAudit(access, { action, before, pageSize: settings.pageSize });
   return (
     <>
       <PageHeader title="Log Audit" description="Catatan permanen setiap perubahan administratif. Tidak dapat diubah atau dihapus." />

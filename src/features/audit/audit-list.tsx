@@ -1,5 +1,5 @@
 import type { AuditRow } from "@/lib/server/audit";
-import type { Json } from "@/types/database.types";
+import type { Json } from "@/types/json";
 import { formatDateTime } from "@/lib/format";
 import { EmptyState } from "@/components/ui/panel";
 

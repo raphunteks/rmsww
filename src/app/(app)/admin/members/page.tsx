@@ -10,8 +10,8 @@ import { MembersView, type MembersSearchParams } from "@/features/members/member
 export const metadata: Metadata = { title: "Semua Data Member" };
 
 export default async function AdminMembersPage({ searchParams }: { searchParams: Promise<MembersSearchParams> }) {
-  const { supabase } = await requirePage("superadmin");
-  const [settings, sp] = await Promise.all([getSettings(supabase), searchParams]);
+  const { access } = await requirePage("superadmin");
+  const [settings, sp] = await Promise.all([getSettings(), searchParams]);
   return (
     <>
       <PageHeader
@@ -25,7 +25,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
           </Button>
         }
       />
-      <MembersView supabase={supabase} searchParams={sp} admin pageSize={settings.pageSize} timezone={settings.timezone} basePath="/admin/members" />
+      <MembersView access={access} searchParams={sp} admin pageSize={settings.pageSize} timezone={settings.timezone} basePath="/admin/members" />
     </>
   );
 }

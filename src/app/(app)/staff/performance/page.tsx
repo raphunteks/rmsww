@@ -12,13 +12,13 @@ import { formatDay } from "@/lib/format";
 export const metadata: Metadata = { title: "Performa Saya" };
 
 export default async function MyPerformance({ searchParams }: { searchParams: Promise<{ period?: string; from?: string; to?: string }> }) {
-  const { access, supabase } = await requirePage("staff");
-  const [settings, sp] = await Promise.all([getSettings(supabase), searchParams]);
+  const { access } = await requirePage("staff");
+  const [settings, sp] = await Promise.all([getSettings(), searchParams]);
   const p = resolvePeriod(sp, settings.timezone);
   const [perf, trend, stats] = await Promise.all([
-    getStaffPerformance(supabase, p.from, p.to),
-    getTrend(supabase, p.from, p.to, access.userId),
-    getDashboardStats(supabase, access.userId),
+    getStaffPerformance(access, p.from, p.to),
+    getTrend(access, p.from, p.to, access.userId),
+    getDashboardStats(access, access.userId),
   ]);
   const me = perf.find((x) => x.staffId === access.userId);
   const attempts = (me?.accepted ?? 0) + (me?.duplicate ?? 0) + (me?.invalid ?? 0);

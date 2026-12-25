@@ -1,8 +1,20 @@
 import "server-only";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
-import type { ServerSupabase } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { AppError, fromDbError } from "@/lib/errors";
+import { getRedis, rk } from "@/lib/redis/client";
+import {
+  createUserAtomic,
+  getAllUsers,
+  getUserByEmail,
+  getUserById,
+  parseJson,
+  saveUser,
+  writeAudit,
+  type UserRecord,
+} from "@/lib/redis/store";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { revokeUserSessions, type Access } from "@/lib/auth/session";
+import { AppError } from "@/lib/errors";
 import { env } from "@/lib/env";
 
 export const passwordSchema = z
@@ -32,117 +44,231 @@ export interface StaffRow {
   createdAt: string;
 }
 
-async function logEvent(supabase: ServerSupabase, action: string, entityId: string | null, metadata: Record<string, unknown> = {}) {
-  const { error } = await supabase.rpc("admin_log_event", {
-    p_action: action,
-    p_entity_type: "profile",
-    p_entity_id: entityId as string,
-    p_metadata: metadata as never,
+const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f]/;
+const RESET_TTL_SECONDS = 15 * 60;
+
+async function requireAdmin(access: Access): Promise<UserRecord> {
+  const actor = await getUserById(access.userId);
+  if (!actor) throw new AppError("FORBIDDEN");
+  if (!actor.isActive) throw new AppError("ACCOUNT_INACTIVE");
+  if (actor.role !== "superadmin") throw new AppError("FORBIDDEN");
+  return actor;
+}
+
+function toRow(u: UserRecord): StaffRow {
+  return {
+    id: u.id,
+    email: u.email,
+    fullName: u.fullName,
+    role: u.role,
+    isActive: u.isActive,
+    createdAt: u.createdAt,
+  };
+}
+
+export async function listStaff(access: Access): Promise<StaffRow[]> {
+  await requireAdmin(access);
+  const users = await getAllUsers();
+  return users
+    .map(toRow)
+    .sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.fullName.localeCompare(b.fullName));
+}
+
+export async function getStaff(access: Access, id: string): Promise<StaffRow | null> {
+  await requireAdmin(access);
+  const user = await getUserById(id);
+  return user ? toRow(user) : null;
+}
+
+export async function createStaff(access: Access, input: z.infer<typeof createStaffSchema>): Promise<string> {
+  const actor = await requireAdmin(access);
+  if (CONTROL_RE.test(input.fullName)) throw new AppError("INVALID_INPUT", "FULL_NAME_INVALID");
+
+  await writeAudit({
+    actorId: actor.id,
+    action: "staff.create_requested",
+    entityType: "profile",
+    entityId: null,
+    metadata: { emailDomain: input.email.split("@")[1] ?? "" },
   });
-  if (error) throw fromDbError(error);
-}
 
-export async function listStaff(supabase: ServerSupabase): Promise<StaffRow[]> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, email, full_name, role, is_active, created_at")
-    .order("is_active", { ascending: false })
-    .order("full_name");
-  if (error) throw fromDbError(error);
-  return (data ?? []).map((p) => ({
-    id: p.id,
-    email: p.email,
-    fullName: p.full_name,
-    role: p.role,
-    isActive: p.is_active,
-    createdAt: p.created_at,
-  }));
-}
+  const now = new Date().toISOString();
+  const id = randomUUID();
+  const passwordHash = await hashPassword(input.password);
+  const user: UserRecord = {
+    id,
+    email: input.email.toLowerCase(),
+    fullName: input.fullName.trim(),
+    role: "staff",
+    isActive: true,
+    passwordHash,
+    createdAt: now,
+    updatedAt: now,
+  };
 
-export async function getStaff(supabase: ServerSupabase, id: string): Promise<StaffRow | null> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, email, full_name, role, is_active, created_at")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw fromDbError(error);
-  return data
-    ? { id: data.id, email: data.email, fullName: data.full_name, role: data.role, isActive: data.is_active, createdAt: data.created_at }
-    : null;
-}
-
-/**
- * Creates a staff login. Auth and the database are separate services, so intent and
- * outcome are both audited; a failure after the Auth user exists is recorded for
- * reconciliation (the profile row is created by the auth.users trigger).
- */
-export async function createStaff(supabase: ServerSupabase, input: z.infer<typeof createStaffSchema>) {
-  await logEvent(supabase, "staff.create_requested", null, { emailDomain: input.email.split("@")[1] });
-  const admin = createAdminClient();
-  const { data, error } = await admin.auth.admin.createUser({
-    email: input.email,
-    password: input.password,
-    email_confirm: true,
-    user_metadata: { full_name: input.fullName },
-  });
-  if (error || !data.user) {
-    const taken = /already|registered|exists/i.test(error?.message ?? "");
-    await logEvent(supabase, "staff.create_failed", null, { reason: taken ? "EMAIL_TAKEN" : "AUTH_ERROR" });
-    throw new AppError("INVALID_INPUT", taken ? "EMAIL_TAKEN" : undefined);
+  const created = await createUserAtomic(user);
+  if (!created) {
+    await writeAudit({
+      actorId: actor.id,
+      action: "staff.create_failed",
+      entityType: "profile",
+      entityId: null,
+      metadata: { reason: "EMAIL_TAKEN" },
+    });
+    throw new AppError("INVALID_INPUT", "EMAIL_TAKEN");
   }
-  const id = data.user.id;
-  const { error: upErr } = await supabase.rpc("admin_update_profile", {
-    p_id: id,
-    p_full_name: input.fullName,
-    p_role: "staff",
-    p_is_active: true,
+
+  await writeAudit({
+    actorId: actor.id,
+    action: "staff.created",
+    entityType: "profile",
+    entityId: id,
+    newValues: { fullName: user.fullName, role: user.role, isActive: user.isActive },
   });
-  if (upErr) {
-    await logEvent(supabase, "staff.create_failed", id, { reason: "PROFILE_SYNC_FAILED", reconcile: true });
-    throw fromDbError(upErr);
-  }
-  await logEvent(supabase, "staff.created", id);
+
   return id;
 }
 
-export async function updateStaff(supabase: ServerSupabase, id: string, input: z.infer<typeof updateStaffSchema>) {
-  const before = await getStaff(supabase, id);
-  if (!before) throw new AppError("NOT_FOUND");
-  const { error } = await supabase.rpc("admin_update_profile", {
-    p_id: id,
-    p_full_name: input.fullName,
-    p_role: input.role,
-    p_is_active: input.isActive,
-  });
-  if (error) throw fromDbError(error);
+export async function updateStaff(access: Access, id: string, input: z.infer<typeof updateStaffSchema>): Promise<void> {
+  const actor = await requireAdmin(access);
+  const name = input.fullName.trim();
+  if (!name || name.length > 120 || CONTROL_RE.test(name)) {
+    throw new AppError("INVALID_INPUT", "FULL_NAME_INVALID");
+  }
 
-  // RLS already blocks an inactive account immediately; additionally block new
-  // sign-ins / token refresh at the Auth layer.
-  if (before.isActive !== input.isActive) {
-    try {
-      const admin = createAdminClient();
-      const { error: banErr } = await admin.auth.admin.updateUserById(id, {
-        ban_duration: input.isActive ? "none" : "876000h",
-      });
-      if (banErr) throw banErr;
-      await logEvent(supabase, "staff.auth_ban_synced", id, { active: input.isActive });
-    } catch {
-      await logEvent(supabase, "staff.auth_ban_failed", id, { active: input.isActive, reconcile: true });
+  const old = await getUserById(id);
+  if (!old) throw new AppError("NOT_FOUND");
+
+  if (id === actor.id && (input.role !== old.role || !input.isActive)) {
+    throw new AppError("FORBIDDEN", "SELF_ROLE_OR_STATUS_CHANGE");
+  }
+
+  if (old.role === "superadmin" && old.isActive && (input.role !== "superadmin" || !input.isActive)) {
+    const users = await getAllUsers();
+    const remaining = users.filter((u) => u.role === "superadmin" && u.isActive && u.id !== id).length;
+    if (remaining === 0) {
+      throw new AppError("INVALID_INPUT", "LAST_SUPERADMIN");
     }
   }
+
+  const updated: UserRecord = {
+    ...old,
+    fullName: name,
+    role: input.role,
+    isActive: input.isActive,
+    updatedAt: new Date().toISOString(),
+  };
+  await saveUser(updated);
+
+  // Immediately revoke all sessions when deactivated.
+  if (old.isActive && !input.isActive) {
+    await revokeUserSessions(id);
+  }
+
+  const action =
+    old.isActive && !input.isActive
+      ? "staff.deactivated"
+      : !old.isActive && input.isActive
+        ? "staff.reactivated"
+        : "staff.updated";
+
+  await writeAudit({
+    actorId: actor.id,
+    action,
+    entityType: "profile",
+    entityId: id,
+    oldValues: { fullName: old.fullName, role: old.role, isActive: old.isActive },
+    newValues: { fullName: updated.fullName, role: updated.role, isActive: updated.isActive },
+  });
 }
 
-export async function sendPasswordReset(supabase: ServerSupabase, id: string) {
-  const staff = await getStaff(supabase, id);
-  if (!staff) throw new AppError("NOT_FOUND");
-  await logEvent(supabase, "staff.password_reset_requested", id);
-  const admin = createAdminClient();
-  const { error } = await admin.auth.resetPasswordForEmail(staff.email, {
-    redirectTo: `${env.appUrl}/auth/confirm?next=/reset-password/update`,
-  });
-  if (error) {
-    await logEvent(supabase, "staff.password_reset_failed", id);
-    throw new AppError("INTERNAL_SERVER_ERROR");
+export async function updateOwnProfile(access: Access, fullName: string): Promise<void> {
+  const user = await getUserById(access.userId);
+  if (!user || !user.isActive) throw new AppError("ACCOUNT_INACTIVE");
+  const name = fullName.trim();
+  if (!name || name.length > 120 || CONTROL_RE.test(name)) {
+    throw new AppError("INVALID_INPUT", "FULL_NAME_INVALID");
   }
-  await logEvent(supabase, "staff.password_reset_sent", id);
+  const oldName = user.fullName;
+  await saveUser({ ...user, fullName: name, updatedAt: new Date().toISOString() });
+  await writeAudit({
+    actorId: user.id,
+    action: "profile.self_updated",
+    entityType: "profile",
+    entityId: user.id,
+    oldValues: { fullName: oldName },
+    newValues: { fullName: name },
+  });
+}
+
+export async function changeOwnPassword(access: Access, currentPassword: string, newPassword: string): Promise<void> {
+  const user = await getUserById(access.userId);
+  if (!user || !user.isActive) throw new AppError("ACCOUNT_INACTIVE");
+  if (!passwordSchema.safeParse(newPassword).success) throw new AppError("INVALID_INPUT", "PASSWORD_WEAK");
+  const ok = await verifyPassword(currentPassword, user.passwordHash);
+  if (!ok) throw new AppError("FORBIDDEN");
+  const passwordHash = await hashPassword(newPassword);
+  await saveUser({ ...user, passwordHash, updatedAt: new Date().toISOString() });
+  await revokeUserSessions(user.id);
+}
+
+export async function setUserPassword(userId: string, newPassword: string): Promise<UserRecord> {
+  const user = await getUserById(userId);
+  if (!user) throw new AppError("NOT_FOUND");
+  if (!passwordSchema.safeParse(newPassword).success) throw new AppError("INVALID_INPUT", "PASSWORD_WEAK");
+  const passwordHash = await hashPassword(newPassword);
+  const updated = { ...user, passwordHash, updatedAt: new Date().toISOString() };
+  await saveUser(updated);
+  await revokeUserSessions(userId);
+  return updated;
+}
+
+/** Issues a single-use password reset token stored in Redis (15 min TTL). */
+export async function issueResetTokenForEmail(email: string): Promise<{ token: string; url: string; userId: string } | null> {
+  const user = await getUserByEmail(email);
+  if (!user || !user.isActive) return null;
+  const token = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  await getRedis().set(rk(`reset:${tokenHash}`), JSON.stringify({ userId: user.id, email: user.email }), {
+    ex: RESET_TTL_SECONDS,
+  });
+  const url = `${env.appUrl}/auth/confirm?token_hash=${encodeURIComponent(token)}&type=recovery`;
+  return { token, url, userId: user.id };
+}
+
+export async function consumeResetToken(token: string): Promise<{ userId: string; email: string } | null> {
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const key = rk(`reset:${tokenHash}`);
+  const raw = await getRedis().getdel(key);
+  if (!raw) return null;
+  return parseJson<{ userId: string; email: string }>(raw);
+}
+
+export async function sendPasswordReset(access: Access, id: string): Promise<{ resetUrl: string }> {
+  const actor = await requireAdmin(access);
+  const staff = await getUserById(id);
+  if (!staff) throw new AppError("NOT_FOUND");
+  await writeAudit({
+    actorId: actor.id,
+    action: "staff.password_reset_requested",
+    entityType: "profile",
+    entityId: id,
+  });
+  const issued = await issueResetTokenForEmail(staff.email);
+  if (!issued) {
+    await writeAudit({
+      actorId: actor.id,
+      action: "staff.password_reset_failed",
+      entityType: "profile",
+      entityId: id,
+    });
+    throw new AppError("INVALID_INPUT", "ACCOUNT_INACTIVE");
+  }
+  await writeAudit({
+    actorId: actor.id,
+    action: "staff.password_reset_sent",
+    entityType: "profile",
+    entityId: id,
+  });
+  return { resetUrl: issued.url };
 }

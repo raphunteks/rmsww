@@ -10,8 +10,8 @@ import { Dashboard } from "@/features/dashboard/sections";
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function StaffDashboard() {
-  const { access, supabase } = await requirePage("staff");
-  const settings = await getSettings(supabase);
+  const { access } = await requirePage("staff");
+  const settings = await getSettings();
   return (
     <>
       <PageHeader
@@ -25,7 +25,7 @@ export default async function StaffDashboard() {
           </Button>
         }
       />
-      <Dashboard supabase={supabase} tz={settings.timezone} staffId={access.userId} admin={false} />
+      <Dashboard access={access} tz={settings.timezone} staffId={access.userId} admin={false} />
     </>
   );
 }

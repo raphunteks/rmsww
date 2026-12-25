@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { UpdatePasswordForm } from "@/features/auth/forms";
-import { getSupabase } from "@/lib/auth/session";
+import { getAccess } from "@/lib/auth/session";
+import { RECOVERY_COOKIE, verifyRecoveryToken } from "@/lib/auth/recovery";
 
 export const metadata: Metadata = { title: "Kata sandi baru" };
 
 export default async function UpdatePasswordPage() {
-  const supabase = await getSupabase();
-  const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) redirect("/reset-password?error=link");
+  const access = await getAccess();
+  const token = (await cookies()).get(RECOVERY_COOKIE)?.value;
+  if (!access || !verifyRecoveryToken(token, access.userId)) redirect("/reset-password?error=link");
   return (
     <>
       <h1 className="text-2xl font-bold">Buat kata sandi baru</h1>

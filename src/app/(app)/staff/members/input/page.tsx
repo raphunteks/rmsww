@@ -7,8 +7,8 @@ import { ReferralEntry } from "@/features/referrals/referral-entry";
 export const metadata: Metadata = { title: "Input Member" };
 
 export default async function InputMemberPage() {
-  const { access, supabase } = await requirePage("staff");
-  const settings = await getSettings(supabase);
+  const { access } = await requirePage("staff");
+  const settings = await getSettings();
   return (
     <>
       <PageHeader

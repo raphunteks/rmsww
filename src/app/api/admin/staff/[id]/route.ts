@@ -9,8 +9,8 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     assertSameOrigin(req);
     const { id } = await ctx.params;
     if (!uuidRe.test(id)) throw new AppError("NOT_FOUND");
-    const { supabase } = await authorize("superadmin");
-    await updateStaff(supabase, id, updateStaffSchema.parse(await readJson(req, 2_048)));
+    const { access } = await authorize("superadmin");
+    await updateStaff(access, id, updateStaffSchema.parse(await readJson(req, 2_048)));
     return json({ ok: true });
   } catch (e) {
     return errorResponse(e);

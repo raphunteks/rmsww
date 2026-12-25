@@ -10,9 +10,9 @@ import { parseMemberFilters } from "@/features/members/filters";
 export async function POST(req: NextRequest) {
   try {
     assertSameOrigin(req);
-    const { supabase } = await authorize();
+    const { access } = await authorize();
     const body = singleSubmitSchema.parse(await readJson(req, 8_192));
-    const res = await submitSingle(supabase, body);
+    const res = await submitSingle(access, body);
     const row = res.results[0]!;
     if (row.status === "accepted") return json({ status: "accepted", message: "Data berhasil disimpan.", replayed: res.replayed }, 201);
     if (row.status === "duplicate")
@@ -23,15 +23,15 @@ export async function POST(req: NextRequest) {
   }
 }
 
-/** GET: scoped search (RLS), cursor pagination. Staff only ever see their own records. */
+/** GET: scoped search, cursor pagination. Staff only ever see their own records. */
 export async function GET(req: NextRequest) {
   try {
-    const { access, supabase } = await authorize();
-    const settings = await getSettings(supabase);
+    const { access } = await authorize();
+    const settings = await getSettings();
     const sp = Object.fromEntries(req.nextUrl.searchParams);
     const f = parseMemberFilters(sp, settings.timezone);
     const size = Math.min(Math.max(Number(sp.pageSize) || settings.pageSize, 1), 100);
-    const page = await listMembers(supabase, {
+    const page = await listMembers(access, {
       ...f,
       ownerId: access.role === "superadmin" ? f.ownerId : undefined,
       cursor: sp.cursor,

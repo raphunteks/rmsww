@@ -16,8 +16,8 @@ const MIME = {
 
 export async function GET(req: NextRequest) {
   try {
-    const { supabase } = await authorize("superadmin");
-    const settings = await getSettings(supabase);
+    const { access } = await authorize("superadmin");
+    const settings = await getSettings();
     const sp = Object.fromEntries(req.nextUrl.searchParams);
     const format = sp.format === "xlsx" ? "xlsx" : "csv";
     const stamp = new Date().toISOString().slice(0, 10);
@@ -26,15 +26,20 @@ export async function GET(req: NextRequest) {
     if (sp.type === "summary") {
       const p = resolvePeriod({ period: "custom", from: sp.from, to: sp.to }, settings.timezone);
       const staffId = sp.staff && uuidRe.test(sp.staff) ? sp.staff : undefined;
-      body = await exportSummary(supabase, { from: p.from, to: p.to, staffId }, format);
+      body = await exportSummary(access, { from: p.from, to: p.to, staffId }, format);
       name = `laporan-rms-${p.from}_${p.to}.${format}`;
-      await logExport(supabase, "export.report", { format, from: p.from, to: p.to, staff: staffId ?? null });
+      await logExport(access, "export.report", { format, from: p.from, to: p.to, staff: staffId ?? null });
     } else {
       const f = parseMemberFilters(sp, settings.timezone);
-      const out = await exportMembers(supabase, f, format, settings.timezone);
+      const out = await exportMembers(access, f, format, settings.timezone);
       body = out.body;
       name = `data-member-rms-${stamp}.${format}`;
-      await logExport(supabase, "export.referrals", { format, rows: out.count, truncated: out.truncated, filters: { ...f, search: f.search ? "[set]" : null } });
+      await logExport(access, "export.referrals", {
+        format,
+        rows: out.count,
+        truncated: out.truncated,
+        filters: { ...f, search: f.search ? "[set]" : null },
+      });
     }
     return new Response(new Uint8Array(body), {
       headers: {

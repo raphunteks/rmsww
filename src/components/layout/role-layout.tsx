@@ -4,8 +4,8 @@ import { getSettings } from "@/lib/server/stats";
 import { AppShell } from "./app-shell";
 
 export async function RoleLayout({ role, children }: { role: Role; children: React.ReactNode }) {
-  const { access, supabase } = await requirePage(role);
-  const [settings, cookieStore] = await Promise.all([getSettings(supabase), cookies()]);
+  const { access } = await requirePage(role);
+  const [settings, cookieStore] = await Promise.all([getSettings(), cookies()]);
   return (
     <AppShell
       role={access.role}

@@ -12,10 +12,10 @@ import { formatDate, nf, todayIn } from "@/lib/format";
 export const metadata: Metadata = { title: "Kelola Staff" };
 
 export default async function StaffListPage() {
-  const { supabase } = await requirePage("superadmin");
-  const settings = await getSettings(supabase);
+  const { access } = await requirePage("superadmin");
+  const settings = await getSettings();
   const to = todayIn(settings.timezone);
-  const [staff, perf] = await Promise.all([listStaff(supabase), getStaffPerformance(supabase, `${to.slice(0, 8)}01`, to)]);
+  const [staff, perf] = await Promise.all([listStaff(access), getStaffPerformance(access, `${to.slice(0, 8)}01`, to)]);
   const perfById = new Map(perf.map((p) => [p.staffId, p]));
   return (
     <>

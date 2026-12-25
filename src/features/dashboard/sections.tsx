@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import type { ServerSupabase } from "@/lib/supabase/server";
+import type { Access } from "@/lib/auth/session";
 import { getDashboardStats, getStaffPerformance, getTrend } from "@/lib/server/stats";
 import { listMembers } from "@/lib/server/referrals";
 import { addDays, todayIn } from "@/lib/format";
@@ -11,10 +11,10 @@ import { LazyTrendChart } from "./trend-chart-lazy";
 import { RecentRecords } from "./recent-records";
 import { StaffBars } from "./staff-bars";
 
-type Ctx = { supabase: ServerSupabase; tz: string; staffId?: string };
+type Ctx = { access: Access; tz: string; staffId?: string };
 
-async function Band({ supabase, staffId, admin }: Ctx & { admin: boolean }) {
-  const s = await getDashboardStats(supabase, staffId);
+async function Band({ access, staffId, admin }: Ctx & { admin: boolean }) {
+  const s = await getDashboardStats(access, staffId);
   const items: LedgerItem[] = admin
     ? [
         { label: "Data aktif", value: s.activeRecords, note: `${s.deletedRecords} dihapus (tetap tercadang)` },
@@ -34,20 +34,20 @@ async function Band({ supabase, staffId, admin }: Ctx & { admin: boolean }) {
   return <LedgerBand items={items} />;
 }
 
-async function Trend({ supabase, tz, staffId, days }: Ctx & { days: number }) {
+async function Trend({ access, tz, staffId, days }: Ctx & { days: number }) {
   const to = todayIn(tz);
-  const data = await getTrend(supabase, addDays(to, -(days - 1)), to, staffId);
+  const data = await getTrend(access, addDays(to, -(days - 1)), to, staffId);
   return <LazyTrendChart data={data} />;
 }
 
-async function Recent({ supabase, tz, inputHref }: Ctx & { inputHref: string }) {
-  const page = await listMembers(supabase, { status: "active", pageSize: 8 });
+async function Recent({ access, tz, inputHref }: Ctx & { inputHref: string }) {
+  const page = await listMembers(access, { status: "active", pageSize: 8 });
   return <RecentRecords rows={page.rows} tz={tz} inputHref={inputHref} />;
 }
 
-async function Comparison({ supabase, tz }: Ctx) {
+async function Comparison({ access, tz }: Ctx) {
   const to = todayIn(tz);
-  const rows = await getStaffPerformance(supabase, `${to.slice(0, 8)}01`, to);
+  const rows = await getStaffPerformance(access, `${to.slice(0, 8)}01`, to);
   return <StaffBars rows={rows} />;
 }
 
@@ -55,25 +55,25 @@ const bandFallback = <Skeleton className="h-[106px] w-full" />;
 const blockFallback = <Skeleton className="h-72 w-full" />;
 
 /** Independent sections stream in parallel (one Suspense boundary each). */
-export function Dashboard({ supabase, tz, staffId, admin }: Ctx & { admin: boolean }) {
+export function Dashboard({ access, tz, staffId, admin }: Ctx & { admin: boolean }) {
   const inputHref = admin ? "/admin/members/input" : "/staff/members/input";
   return (
     <div className="grid gap-6">
       <Suspense fallback={bandFallback}>
-        <Band supabase={supabase} tz={tz} staffId={staffId} admin={admin} />
+        <Band access={access} tz={tz} staffId={staffId} admin={admin} />
       </Suspense>
       <RevealGroup className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div data-reveal>
           <Panel title="Tren pengiriman" description={`${admin ? 30 : 14} hari terakhir, per hari (WITA)`}>
             <Suspense fallback={blockFallback}>
-              <Trend supabase={supabase} tz={tz} staffId={staffId} days={admin ? 30 : 14} />
+              <Trend access={access} tz={tz} staffId={staffId} days={admin ? 30 : 14} />
             </Suspense>
           </Panel>
         </div>
         <div data-reveal>
           <Panel title={admin ? "Perbandingan staff" : "Data terbaru"} description={admin ? "Diterima bulan ini" : "8 data terakhir milik Anda"}>
             <Suspense fallback={blockFallback}>
-              {admin ? <Comparison supabase={supabase} tz={tz} /> : <Recent supabase={supabase} tz={tz} inputHref={inputHref} />}
+              {admin ? <Comparison access={access} tz={tz} /> : <Recent access={access} tz={tz} inputHref={inputHref} />}
             </Suspense>
           </Panel>
         </div>
@@ -81,7 +81,7 @@ export function Dashboard({ supabase, tz, staffId, admin }: Ctx & { admin: boole
           <div data-reveal className="xl:col-span-2">
             <Panel title="Data terbaru" description="8 data terakhir dari semua staff">
               <Suspense fallback={blockFallback}>
-                <Recent supabase={supabase} tz={tz} inputHref={inputHref} />
+                <Recent access={access} tz={tz} inputHref={inputHref} />
               </Suspense>
             </Panel>
           </div>

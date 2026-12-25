@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
+// Content-Security-Policy is set per request (with a nonce) in src/lib/supabase/proxy.ts.
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },

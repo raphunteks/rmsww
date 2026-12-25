@@ -3,16 +3,18 @@ import { z } from "zod";
 export const MAX_FIELD = 128;
 export const HARD_BULK_LIMIT = 500;
 export const PHONE_RE = /^\+?[0-9]{6,15}$/;
-const CONTROL_RE = /[\u0000-\u001f\u007f]/;
+const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f]/;
+/** Mirrors private.has_disallowed_chars(): only printable ASCII (U+0020–U+007E) is allowed. */
+const DISALLOWED_RE = /[^\x20-\x7e]/;
 
-/** Mirrors the database normalization: trim surrounding spaces, uppercase. */
+/** Mirrors private.norm_key(): NFKC, trim, collapse space runs, uppercase. */
 export function normalizeKey(value: string): string {
-  return value.replace(/^ +| +$/g, "").toUpperCase();
+  return value.normalize("NFKC").replace(/^ +| +$/g, "").replace(/ {2,}/g, " ").toUpperCase();
 }
 
 export function textFieldError(prefix: "USER_ID" | "REFERRAL", value: unknown): string | null {
   if (typeof value !== "string" || value.trim() === "") return `${prefix}_REQUIRED`;
-  if (CONTROL_RE.test(value)) return `${prefix}_INVALID`;
+  if (CONTROL_RE.test(value) || DISALLOWED_RE.test(value)) return `${prefix}_INVALID`;
   if (value.replace(/^ +| +$/g, "").length > MAX_FIELD) return `${prefix}_TOO_LONG`;
   return null;
 }

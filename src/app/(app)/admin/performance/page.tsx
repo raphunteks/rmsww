@@ -14,10 +14,10 @@ import { formatDay, nf } from "@/lib/format";
 export const metadata: Metadata = { title: "Performa Staff" };
 
 export default async function AdminPerformance({ searchParams }: { searchParams: Promise<{ period?: string; from?: string; to?: string }> }) {
-  const { supabase } = await requirePage("superadmin");
-  const [settings, sp] = await Promise.all([getSettings(supabase), searchParams]);
+  const { access } = await requirePage("superadmin");
+  const [settings, sp] = await Promise.all([getSettings(), searchParams]);
   const p = resolvePeriod(sp, settings.timezone);
-  const [perf, trend] = await Promise.all([getStaffPerformance(supabase, p.from, p.to), getTrend(supabase, p.from, p.to)]);
+  const [perf, trend] = await Promise.all([getStaffPerformance(access, p.from, p.to), getTrend(access, p.from, p.to)]);
   return (
     <>
       <PageHeader title="Performa Staff" description={`${p.label}: ${formatDay(p.from)} – ${formatDay(p.to)} (WITA). Riwayat dihitung dari percobaan pengiriman; kepemilikan dari data aktif saat ini.`} />

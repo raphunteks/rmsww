@@ -1,24 +1,26 @@
 import "server-only";
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
+import { getRedis } from "@/lib/redis/client";
 import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 
-let limiter: Ratelimit | null | undefined;
+const limiters = new Map<string, Ratelimit>();
 
 /**
- * Optional edge-of-app limiter (Upstash). The authoritative submission limit lives
- * in PostgreSQL; this only adds protection for unauthenticated endpoints such as
- * sign-in and password-reset requests. A no-op when Upstash is not configured.
+ * Distributed sliding-window rate limiter backed by Upstash Redis.
+ * Used for auth endpoints (sign-in, reset, password change) and submissions.
  */
-export async function limit(identifier: string) {
-  if (limiter === undefined) {
-    const cfg = env.upstash;
-    limiter = cfg
-      ? new Ratelimit({ redis: new Redis({ url: cfg.url, token: cfg.token }), limiter: Ratelimit.slidingWindow(10, "1 m"), prefix: "rms" })
-      : null;
+export async function limit(identifier: string, max = 10, windowSeconds = 60) {
+  const k = `${env.redisPrefix}:${max}/${windowSeconds}`;
+  let limiter = limiters.get(k);
+  if (!limiter) {
+    limiter = new Ratelimit({
+      redis: getRedis(),
+      limiter: Ratelimit.slidingWindow(max, `${windowSeconds} s`),
+      prefix: `${env.redisPrefix}rl:${max}/${windowSeconds}`,
+    });
+    limiters.set(k, limiter);
   }
-  if (!limiter) return;
   const { success } = await limiter.limit(identifier);
   if (!success) throw new AppError("RATE_LIMIT_EXCEEDED");
 }

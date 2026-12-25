@@ -12,8 +12,8 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          name: "db",
-          include: ["tests/db/**/*.test.ts"],
+          name: "redis",
+          include: ["tests/redis/**/*.test.ts"],
           environment: "node",
           testTimeout: 30_000,
           hookTimeout: 30_000,

@@ -4,12 +4,13 @@ import { gsap, useGSAP, SplitText, prefersReducedMotion } from "@/lib/motion/gsa
 
 /** Line-masked headline reveal (SplitText, screen-reader safe via aria:"auto"). */
 export function SplitHeading({ children, className }: { children: React.ReactNode; className?: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
+  const ref = useRef<HTMLSpanElement>(null);
   useGSAP(
     () => {
       if (!ref.current || prefersReducedMotion()) return;
       SplitText.create(ref.current, {
         type: "lines",
+        aria: "none", // the accessible copy is the sr-only text below
         mask: "lines",
         autoSplit: true,
         onSplit(self) {
@@ -20,8 +21,11 @@ export function SplitHeading({ children, className }: { children: React.ReactNod
     { scope: ref },
   );
   return (
-    <p ref={ref} className={className}>
-      {children}
+    <p className={className}>
+      <span className="sr-only">{children}</span>
+      <span ref={ref} aria-hidden="true" className="block">
+        {children}
+      </span>
     </p>
   );
 }

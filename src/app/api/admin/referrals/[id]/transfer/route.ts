@@ -10,9 +10,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     assertSameOrigin(req);
     const { id } = await ctx.params;
     if (!uuidRe.test(id)) throw new AppError("NOT_FOUND");
-    const { supabase } = await authorize("superadmin");
+    const { access } = await authorize("superadmin");
     const { ownerId } = z.object({ ownerId: z.uuid() }).parse(await readJson(req, 1_024));
-    await adminTransfer(supabase, id, ownerId);
+    await adminTransfer(access, id, ownerId);
     return json({ ok: true });
   } catch (e) {
     return errorResponse(e);

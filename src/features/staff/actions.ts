@@ -8,13 +8,13 @@ import { createStaff, createStaffSchema, sendPasswordReset, updateStaff, updateS
 
 export async function createStaffAction(input: unknown) {
   return run(async () => {
-    const { supabase } = await authorize("superadmin");
+    const { access } = await authorize("superadmin");
     const parsed = createStaffSchema.safeParse(input);
     if (!parsed.success) {
       const pw = parsed.error.issues.some((i) => i.path[0] === "password");
       throw new AppError("INVALID_INPUT", pw ? "PASSWORD_WEAK" : undefined);
     }
-    const id = await createStaff(supabase, parsed.data);
+    const id = await createStaff(access, parsed.data);
     revalidatePath("/admin/staff");
     return { id };
   });
@@ -22,8 +22,8 @@ export async function createStaffAction(input: unknown) {
 
 export async function updateStaffAction(id: string, input: unknown) {
   return run(async () => {
-    const { supabase } = await authorize("superadmin");
-    await updateStaff(supabase, z.uuid().parse(id), updateStaffSchema.parse(input));
+    const { access } = await authorize("superadmin");
+    await updateStaff(access, z.uuid().parse(id), updateStaffSchema.parse(input));
     revalidatePath("/admin/staff");
     revalidatePath(`/admin/staff/${id}`);
   });
@@ -31,7 +31,7 @@ export async function updateStaffAction(id: string, input: unknown) {
 
 export async function resetStaffPasswordAction(id: string) {
   return run(async () => {
-    const { supabase } = await authorize("superadmin");
-    await sendPasswordReset(supabase, z.uuid().parse(id));
+    const { access } = await authorize("superadmin");
+    return sendPasswordReset(access, z.uuid().parse(id));
   });
 }

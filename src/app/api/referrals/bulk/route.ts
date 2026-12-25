@@ -8,9 +8,9 @@ import { submitBulk } from "@/lib/server/referrals";
 export async function POST(req: NextRequest) {
   try {
     assertSameOrigin(req);
-    const { supabase } = await authorize();
+    const { access } = await authorize();
     const body = bulkSubmitSchema.parse(await readJson(req));
-    const res = await submitBulk(supabase, body.rows, body.idempotencyKey);
+    const res = await submitBulk(access, body.rows, body.idempotencyKey);
     return json({ results: res.results, summary: res.summary, replayed: res.replayed });
   } catch (e) {
     return errorResponse(e);

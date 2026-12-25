@@ -7,12 +7,12 @@ import { Dashboard } from "@/features/dashboard/sections";
 export const metadata: Metadata = { title: "Dashboard Superadmin" };
 
 export default async function AdminDashboard() {
-  const { supabase } = await requirePage("superadmin");
-  const settings = await getSettings(supabase);
+  const { access } = await requirePage("superadmin");
+  const settings = await getSettings();
   return (
     <>
       <PageHeader title="Dashboard" description="Kondisi register hari ini di seluruh staff." />
-      <Dashboard supabase={supabase} tz={settings.timezone} admin />
+      <Dashboard access={access} tz={settings.timezone} admin />
     </>
   );
 }

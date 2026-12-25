@@ -9,9 +9,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     assertSameOrigin(req);
     const { id } = await ctx.params;
     if (!uuidRe.test(id)) throw new AppError("NOT_FOUND");
-    const { supabase } = await authorize("superadmin");
-    await sendPasswordReset(supabase, id);
-    return json({ ok: true });
+    const { access } = await authorize("superadmin");
+    const { resetUrl } = await sendPasswordReset(access, id);
+    return json({ ok: true, resetUrl });
   } catch (e) {
     return errorResponse(e);
   }

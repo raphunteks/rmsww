@@ -129,15 +129,21 @@ export function EditStaffForm({
       <ConfirmDialog
         open={confirm === "reset"}
         onOpenChange={(o) => setConfirm(o ? "reset" : null)}
-        title="Kirim email reset kata sandi?"
-        description={`Tautan untuk membuat kata sandi baru dikirim ke ${staff.email}.`}
-        confirmLabel="Kirim email"
+        title="Buat tautan reset kata sandi?"
+        description={`Tautan sekali pakai (berlaku 15 menit) akan dibuat untuk ${staff.email} dan disalin ke clipboard.`}
+        confirmLabel="Buat tautan"
         pending={pending}
         onConfirm={() =>
           start(async () => {
             const res = await resetStaffPasswordAction(staff.id);
-            if (res.ok) toast.success("Email reset kata sandi terkirim.");
-            else toast.error(res.message);
+            if (res.ok) {
+              try {
+                await navigator.clipboard.writeText(res.data.resetUrl);
+                toast.success("Tautan reset kata sandi disalin ke clipboard (berlaku 15 menit).");
+              } catch {
+                toast.success(`Tautan reset: ${res.data.resetUrl}`);
+              }
+            } else toast.error(res.message);
             setConfirm(null);
           })
         }

@@ -15,8 +15,8 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   try {
     assertSameOrigin(req);
     const id = await idOf(ctx);
-    const { supabase } = await authorize("superadmin");
-    await adminUpdateMember(supabase, id, memberRowSchema.parse(await readJson(req, 4_096)));
+    const { access } = await authorize("superadmin");
+    await adminUpdateMember(access, id, memberRowSchema.parse(await readJson(req, 4_096)));
     return json({ ok: true });
   } catch (e) {
     return errorResponse(e);
@@ -27,8 +27,8 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: stri
   try {
     assertSameOrigin(req);
     const id = await idOf(ctx);
-    const { supabase } = await authorize("superadmin");
-    await adminSoftDelete(supabase, id);
+    const { access } = await authorize("superadmin");
+    await adminSoftDelete(access, id);
     return json({ ok: true });
   } catch (e) {
     return errorResponse(e);

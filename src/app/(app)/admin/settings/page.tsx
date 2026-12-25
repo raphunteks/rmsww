@@ -8,8 +8,8 @@ import { SettingsForm } from "@/features/settings/settings-form";
 export const metadata: Metadata = { title: "Pengaturan" };
 
 export default async function SettingsPage() {
-  const { supabase } = await requirePage("superadmin");
-  const settings = await getSettings(supabase);
+  await requirePage("superadmin");
+  const settings = await getSettings();
   return (
     <>
       <PageHeader title="Pengaturan" description="Setiap perubahan dicatat di log audit." />

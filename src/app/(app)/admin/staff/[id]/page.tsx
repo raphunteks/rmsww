@@ -21,14 +21,14 @@ export const metadata: Metadata = { title: "Detail Staff" };
 export default async function StaffDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!uuidRe.test(id)) notFound();
-  const { access, supabase } = await requirePage("superadmin");
-  const settings = await getSettings(supabase);
+  const { access } = await requirePage("superadmin");
+  const settings = await getSettings();
   const to = todayIn(settings.timezone);
   const [staff, stats, trend, audit] = await Promise.all([
-    getStaff(supabase, id),
-    getDashboardStats(supabase, id),
-    getTrend(supabase, addDays(to, -29), to, id),
-    listAudit(supabase, { actorOrEntity: id, pageSize: 15 }),
+    getStaff(access, id),
+    getDashboardStats(access, id),
+    getTrend(access, addDays(to, -29), to, id),
+    listAudit(access, { actorOrEntity: id, pageSize: 15 }),
   ]);
   if (!staff) notFound();
   return (

@@ -1,7 +1,9 @@
 import "server-only";
-import type { ServerSupabase } from "@/lib/supabase/server";
-import { fromDbError } from "@/lib/errors";
-import type { Json } from "@/types/database.types";
+import { getRedis, rk } from "@/lib/redis/client";
+import { getUserById, getUsersMap, parseJson, type AuditRecord } from "@/lib/redis/store";
+import type { Access } from "@/lib/auth/session";
+import { AppError } from "@/lib/errors";
+import type { Json } from "@/types/json";
 
 export interface AuditRow {
   id: number;
@@ -17,35 +19,51 @@ export interface AuditRow {
 }
 
 export async function listAudit(
-  supabase: ServerSupabase,
+  access: Access,
   f: { action?: string; entityType?: string; actorOrEntity?: string; before?: number; pageSize: number },
 ) {
-  let q = supabase
-    .from("audit_logs")
-    .select("id, actor_id, action, entity_type, entity_id, old_values, new_values, metadata, created_at, actor:profiles!audit_logs_actor_id_fkey(full_name)")
-    .order("id", { ascending: false })
-    .limit(f.pageSize + 1);
-  if (f.action) q = q.like("action", `${f.action.replace(/[%_\\]/g, "")}%`);
-  if (f.entityType) q = q.eq("entity_type", f.entityType);
-  if (f.actorOrEntity && /^[0-9a-f-]{36}$/i.test(f.actorOrEntity)) {
-    q = q.or(`actor_id.eq.${f.actorOrEntity},entity_id.eq.${f.actorOrEntity}`);
+  const actor = await getUserById(access.userId);
+  if (!actor || !actor.isActive) throw new AppError("ACCOUNT_INACTIVE");
+  if (actor.role !== "superadmin") throw new AppError("FORBIDDEN");
+
+  const redis = getRedis();
+  const maxScore: number | "+inf" | `(${number}` = f.before ? `(${f.before}` : "+inf";
+  const allIds = await redis.zrange<string[]>(rk("audit:ids"), maxScore, "-inf", { byScore: true, rev: true });
+
+  const matched: AuditRecord[] = [];
+  const actionPrefix = f.action?.replace(/[%_\\]/g, "") || undefined;
+  const actorOrEntity = f.actorOrEntity && /^[0-9a-f-]{36}$/i.test(f.actorOrEntity) ? f.actorOrEntity : undefined;
+
+  for (let i = 0; i < allIds.length && matched.length < f.pageSize + 1; i += 100) {
+    const chunk = allIds.slice(i, i + 100);
+    const raw = await redis.mget<unknown[]>(...chunk.map((id) => rk(`audit:${id}`)));
+    for (const item of raw) {
+      const rec = parseJson<AuditRecord>(item);
+      if (!rec) continue;
+      if (actionPrefix && !rec.action.startsWith(actionPrefix)) continue;
+      if (f.entityType && rec.entityType !== f.entityType) continue;
+      if (actorOrEntity && rec.actorId !== actorOrEntity && rec.entityId !== actorOrEntity) continue;
+      matched.push(rec);
+      if (matched.length >= f.pageSize + 1) break;
+    }
   }
-  if (f.before) q = q.lt("id", f.before);
-  const { data, error } = await q;
-  if (error) throw fromDbError(error);
-  const rows: AuditRow[] = (data ?? []).map((r) => ({
+
+  const hasMore = matched.length > f.pageSize;
+  const page = hasMore ? matched.slice(0, f.pageSize) : matched;
+  const users = await getUsersMap(page.map((r) => r.actorId ?? "").filter(Boolean));
+
+  const rows: AuditRow[] = page.map((r) => ({
     id: r.id,
-    actorId: r.actor_id,
-    actorName: (r.actor as { full_name: string } | null)?.full_name ?? null,
+    actorId: r.actorId,
+    actorName: r.actorId ? (users.get(r.actorId)?.fullName ?? null) : null,
     action: r.action,
-    entityType: r.entity_type,
-    entityId: r.entity_id,
-    oldValues: r.old_values,
-    newValues: r.new_values,
+    entityType: r.entityType,
+    entityId: r.entityId,
+    oldValues: r.oldValues,
+    newValues: r.newValues,
     metadata: r.metadata,
-    createdAt: r.created_at,
+    createdAt: r.createdAt,
   }));
-  const hasMore = rows.length > f.pageSize;
-  const page = hasMore ? rows.slice(0, f.pageSize) : rows;
-  return { rows: page, nextBefore: hasMore ? page[page.length - 1]!.id : null };
+
+  return { rows, nextBefore: hasMore ? page[page.length - 1]!.id : null };
 }

@@ -5,11 +5,11 @@ import { listAudit } from "@/lib/server/audit";
 
 export async function GET(req: NextRequest) {
   try {
-    const { supabase } = await authorize("superadmin");
+    const { access } = await authorize("superadmin");
     const sp = req.nextUrl.searchParams;
     const before = Number(sp.get("before"));
     return json(
-      await listAudit(supabase, {
+      await listAudit(access, {
         action: sp.get("action") ?? undefined,
         entityType: sp.get("entityType") ?? undefined,
         actorOrEntity: sp.get("subject") ?? undefined,

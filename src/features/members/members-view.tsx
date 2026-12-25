@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
-import type { ServerSupabase } from "@/lib/supabase/server";
+import type { Access } from "@/lib/auth/session";
 import { listMembers } from "@/lib/server/referrals";
 import { listStaff } from "@/lib/server/staff";
 import { MembersFilters } from "./members-filters";
@@ -13,14 +13,14 @@ import { parseMemberFilters, type MembersSearchParams } from "./filters";
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export async function MembersView({
-  supabase,
+  access,
   searchParams,
   admin,
   pageSize,
   timezone,
   basePath,
 }: {
-  supabase: ServerSupabase;
+  access: Access;
   searchParams: MembersSearchParams;
   admin: boolean;
   pageSize: number;
@@ -32,8 +32,8 @@ export async function MembersView({
   const stack = (one(searchParams.stack) ?? "").split(".").filter(Boolean).slice(-50);
 
   const [page, staff] = await Promise.all([
-    listMembers(supabase, { ...filters, ownerId: admin ? filters.ownerId : undefined, cursor, pageSize }),
-    admin ? listStaff(supabase) : Promise.resolve([]),
+    listMembers(access, { ...filters, ownerId: admin ? filters.ownerId : undefined, cursor, pageSize }),
+    admin ? listStaff(access) : Promise.resolve([]),
   ]);
   const owners = staff.filter((s) => s.isActive).map((s) => ({ id: s.id, name: s.fullName || s.email }));
   const ownerFilter = staff.map((s) => ({ id: s.id, name: `${s.fullName || s.email}${s.isActive ? "" : " (nonaktif)"}` }));

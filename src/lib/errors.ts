@@ -40,10 +40,10 @@ export const MESSAGES: Record<ErrorCode, string> = {
 export const FIELD_MESSAGES: Record<string, string> = {
   USER_ID_REQUIRED: "UserID wajib diisi.",
   USER_ID_TOO_LONG: "UserID maksimal 128 karakter.",
-  USER_ID_INVALID: "UserID mengandung karakter yang tidak diizinkan.",
+  USER_ID_INVALID: "UserID hanya boleh berisi huruf, angka, spasi, dan tanda baca standar (ASCII).",
   REFERRAL_REQUIRED: "Referral wajib diisi.",
   REFERRAL_TOO_LONG: "Referral maksimal 128 karakter.",
-  REFERRAL_INVALID: "Referral mengandung karakter yang tidak diizinkan.",
+  REFERRAL_INVALID: "Referral hanya boleh berisi huruf, angka, spasi, dan tanda baca standar (ASCII).",
   PHONE_REQUIRED: "Nomor HP wajib diisi.",
   PHONE_INVALID: "Nomor HP harus 6–15 digit angka, boleh diawali +.",
   ROW_INVALID: "Baris tidak dapat dibaca.",
